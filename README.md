@@ -28,27 +28,29 @@ guess an orange dashed outline, the selected country fills orange-red.
 Monaco, Nauru, Tuvalu and Vatican City have no polygon at this resolution
 and render as dots, as do other tiny states when zoomed out.
 
-## What is simulated (read this before shipping)
+## The real backend
 
-There is **no global backend yet**. `GameService` is a protocol; v1 ships
-`SimulatedGameService`, a deterministic seeded simulation so every install
-sees the same season with no server:
+Global voting runs on a Cloudflare Worker + D1 database in `backend/`
+(see `backend/README.md` for architecture, API, tests and deploy steps):
 
-- Season 1 Day 1 = **2026-12-14** (mirrors the reference timeline, so the
-  Graveyard and yesterday's reveal are already alive on first launch).
-- Each day's elimination, top-5 tallies, vote totals and "% guessed right"
-  are derived from a seeded RNG weighted by country prominence.
-- Online count, votes-today counter and the live votes feed tick locally.
-- Your own vote + guess are real and persisted per day (UserDefaults),
-  changeable until the reveal; streak/best/correct counts persist.
-- Reveal modal once per day, share sheet, and an opt-in local notification
-  at 00:00 UTC (permission requested only when the bell is tapped).
+- One secret vote + one guess per device per UTC day, changeable until
+  the 00:00 UTC reveal; most-voted country is eliminated, top 5 published.
+- Live feed ("someone from X voted out Y"), online count from heartbeats,
+  votes-today counter — all real, polled every 20s while the app is open
+  plus pull-to-refresh.
+- Privacy: no account. The app sends an anonymous per-install device id;
+  the server stores only a salted hash of it, plus the voter's country
+  (from IP geolocation) for the live feed. Raw ids/IPs are never stored.
+- A zero-vote day eliminates nobody and the season extends a day.
 
-Swapping in a real backend means implementing `GameService` against:
-a vote endpoint with one-vote-per-device/account enforcement, a guess
-endpoint, a daily reveal job at 00:00 UTC that publishes the top 5, and a
-presence/feed channel (websocket or polling). Nothing in the UI needs to
-change. See PUBLISHING.md.
+The app talks to `APIConfig.baseURL` in
+`OneCountryLeft/RemoteGameService.swift`. Until the backend is deployed
+and that URL is set, the app runs on the deterministic simulated world
+(`SimulatedGameService`, Season 1 Day 1 = 2026-12-14) and shows an
+"Offline — preview world" indicator; simulated numbers are never
+presented as live. Once live, the last good server state is cached for
+offline launches (marked "Offline — showing the last known world"), and
+an offline vote/guess is re-sent when the server is reachable again.
 
 ## Run it
 
@@ -63,7 +65,9 @@ signing setup is needed for the simulator; for TestFlight see
 | `Theme.swift` | Design tokens, condensed type styles, number formatting |
 | `Models.swift` | Country/reveal/feed models, seeded RNG |
 | `CountryData.swift` + `countries.json` | Bundled 196-country polygon data |
-| `GameService.swift` | `GameService` protocol + deterministic simulation |
+| `GameService.swift` | `GameService` protocol + deterministic simulation (offline fallback) |
+| `RemoteGameService.swift` | Backend API client, wire models, device identity |
+| `backend/` | Cloudflare Worker + D1 API, schema, tests, deploy guide |
 | `GameStore.swift` | Observable store: day rollover, picks, streak, counters, feed |
 | `WorldMapView.swift` | Canvas map: projection, gestures, hit-testing |
 | `HomeView.swift` | Header, stats, guess CTA, map card, country card |
