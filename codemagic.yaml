@@ -1,0 +1,80 @@
+# One Country Left CI — Codemagic
+# Both workflows are MANUAL ONLY (no `triggering:` block) to protect the
+# free build minutes on the private repo. Start them from the Codemagic UI.
+#
+# TestFlight workflow prerequisites (mirrors the working KDramaStans setup):
+#   1. App Store Connect API key integration named "codemagic" in Codemagic.
+#   2. Environment variable group "app_store" containing APPLE_ID = numeric
+#      App Store Connect app ID for One Country Left.
+#   3. Code signing identities in Codemagic: distribution certificate
+#      "cube_sprinkle_distribution" (team cert, reused) and App Store
+#      provisioning profile "one_country_left_app_store" for
+#      com.abdulrahman.onecountryleft (PLACEHOLDER name — create the profile
+#      in the Apple Developer portal, then fetch it into Codemagic).
+# See PUBLISHING.md for the full sequence.
+
+workflows:
+  ios-simulator-check:
+    name: iOS Simulator Build Check (unsigned)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build for iOS Simulator (no signing)
+        script: |
+          xcodebuild build \
+            -project OneCountryLeft.xcodeproj \
+            -scheme OneCountryLeft \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO
+    artifacts:
+      - /tmp/xcodebuild_logs/*.log
+
+  ios-testflight:
+    name: iOS TestFlight (signed)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      ios_signing:
+        certificates:
+          - cube_sprinkle_distribution
+        provisioning_profiles:
+          - one_country_left_app_store
+      groups:
+        - app_store
+      vars:
+        BUNDLE_ID: "com.abdulrahman.onecountryleft"
+        XCODE_PROJECT: "OneCountryLeft.xcodeproj"
+        XCODE_SCHEME: "OneCountryLeft"
+      xcode: latest
+    scripts:
+      - name: Set up keychain
+        script: keychain initialize
+      - name: Add certificates to keychain
+        script: keychain add-certificates
+      - name: Set up code signing in Xcode project
+        script: xcode-project use-profiles
+      - name: Increment build number
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APPLE_ID" 2>/dev/null || echo 0)
+          NEXT=$(($LATEST + 1))
+          echo "Setting build number to $NEXT (latest on TestFlight: $LATEST)"
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*/CURRENT_PROJECT_VERSION = $NEXT/" OneCountryLeft.xcodeproj/project.pbxproj
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        beta_groups:
+          - Internal Manual
