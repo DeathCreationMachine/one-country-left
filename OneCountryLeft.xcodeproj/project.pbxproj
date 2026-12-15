@@ -13,6 +13,7 @@
 		D0452D0D4949381AB0C5B80E /* CountryData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1601C3C258FFBA7FA8D1E62F /* CountryData.swift */; };
 		DC3626B29244514A626D30B4 /* GameService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C2FD1B8FD6BA1FC426A3429 /* GameService.swift */; };
 		DABA859E5419E88585F998BD /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D459DD781F69FF7ADB4206A6 /* GameStore.swift */; };
+		B1E57A11C0FFEE1234567890 /* RemoteGameService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E57A22C0FFEE1234567890 /* RemoteGameService.swift */; };
 		38BB59793F403C2942CAF7B5 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCE5C68BB9D0F3459E08EE72 /* NotificationManager.swift */; };
 		FE272EF31FB15A6F25956EC4 /* WorldMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0401849A367BD05FBDD03E6F /* WorldMapView.swift */; };
 		EC81C3BE6117909199B4165B /* Panels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F4322C965614CAA57E1CD97 /* Panels.swift */; };
@@ -30,6 +31,7 @@
 		1601C3C258FFBA7FA8D1E62F /* CountryData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CountryData.swift; sourceTree = "<group>"; };
 		2C2FD1B8FD6BA1FC426A3429 /* GameService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameService.swift; sourceTree = "<group>"; };
 		D459DD781F69FF7ADB4206A6 /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
+		B1E57A22C0FFEE1234567890 /* RemoteGameService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteGameService.swift; sourceTree = "<group>"; };
 		FCE5C68BB9D0F3459E08EE72 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
 		0401849A367BD05FBDD03E6F /* WorldMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapView.swift; sourceTree = "<group>"; };
 		5F4322C965614CAA57E1CD97 /* Panels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels.swift; sourceTree = "<group>"; };
@@ -70,6 +72,7 @@
 				1601C3C258FFBA7FA8D1E62F /* CountryData.swift */,
 				2C2FD1B8FD6BA1FC426A3429 /* GameService.swift */,
 				D459DD781F69FF7ADB4206A6 /* GameStore.swift */,
+				B1E57A22C0FFEE1234567890 /* RemoteGameService.swift */,
 				FCE5C68BB9D0F3459E08EE72 /* NotificationManager.swift */,
 				0401849A367BD05FBDD03E6F /* WorldMapView.swift */,
 				5F4322C965614CAA57E1CD97 /* Panels.swift */,
@@ -155,6 +158,7 @@
 				D0452D0D4949381AB0C5B80E /* CountryData.swift in Sources */,
 				DC3626B29244514A626D30B4 /* GameService.swift in Sources */,
 				DABA859E5419E88585F998BD /* GameStore.swift in Sources */,
+				B1E57A11C0FFEE1234567890 /* RemoteGameService.swift in Sources */,
 				38BB59793F403C2942CAF7B5 /* NotificationManager.swift in Sources */,
 				FE272EF31FB15A6F25956EC4 /* WorldMapView.swift in Sources */,
 				EC81C3BE6117909199B4165B /* Panels.swift in Sources */,
