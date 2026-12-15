@@ -1,0 +1,1 @@
+{"description":"One Country Left API — Cloudflare Worker + D1","devDependencies":{"wrangler":"^3.90.0"},"name":"one-country-left-backend","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev","generate-countries":"node scripts/generate-countries.mjs","test":"node --test test/worker.test.mjs"},"type":"module"}

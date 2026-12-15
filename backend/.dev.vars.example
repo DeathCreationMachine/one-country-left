@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local `wrangler dev` (never commit .dev.vars).
+# Production uses: npx wrangler secret put DEVICE_SALT
+DEVICE_SALT=local-dev-salt-only
+# Uncomment for local clock control in manual testing:
+# ALLOW_TEST_CLOCK=1

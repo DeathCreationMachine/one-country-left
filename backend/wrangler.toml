@@ -1,0 +1,29 @@
+# One Country Left API — Cloudflare Worker + D1.
+# Deploy steps are in README.md. Two values MUST be set before deploy:
+#   1. SEASON_START below -> the real launch date (UTC, Day 1).
+#   2. database_id below  -> printed by `npx wrangler d1 create one-country-left`.
+# DEVICE_SALT is a secret, never put it here:
+#   npx wrangler secret put DEVICE_SALT
+
+name = "one-country-left-api"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[vars]
+# Launch date (Day 1, UTC), set at deploy 2026-12-15.
+SEASON_START = "2026-12-16"
+# Local tests only. Must stay "0" in production (see src/index.js nowMs).
+ALLOW_TEST_CLOCK = "0"
+# Distinct devices allowed to vote per IP per day.
+IP_DEVICE_CAP = "20"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "one-country-left"
+database_id = "28c24862-8f94-4344-95d0-ca168fbb481f"
+
+[triggers]
+# Daily reveal job, 00:05 UTC (reveal itself is for the day ending 00:00).
+# /state also runs the same logic lazily, so a missed cron self-heals.
+crons = ["5 0 * * *"]
