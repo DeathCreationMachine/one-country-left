@@ -231,6 +231,34 @@ struct RevealSheet: View {
                             .background(theme.surface2)
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
+                } else if let reveal = store.yesterdayReveal {
+                    VStack(spacing: 10) {
+                        Text("DAY \(reveal.day) REVEAL")
+                            .font(TypeStyle.heading(14))
+                            .foregroundColor(theme.orange)
+                        Text("🌍").font(.system(size: 64))
+                        Text("NOBODY WENT OUT")
+                            .font(TypeStyle.display(34))
+                            .foregroundColor(theme.text)
+                            .multilineTextAlignment(.center)
+                        Text("No votes were cast, so every country survives. All \(store.countriesLeft) are still standing — make today count.")
+                            .font(TypeStyle.body(14))
+                            .foregroundColor(theme.muted)
+                            .multilineTextAlignment(.center)
+                        Button {
+                            store.markRevealSeen()
+                        } label: {
+                            Text("MAKE TODAY'S PICKS")
+                                .font(TypeStyle.heading(16))
+                                .foregroundColor(theme.limeText)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 15)
+                                .background(theme.lime)
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
+                        .padding(.top, 8)
+                    }
+                    .padding(.top, 24)
                 } else {
                     Text("No reveal yet — the first country goes at 00:00 UTC.")
                         .font(TypeStyle.body(15))

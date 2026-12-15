@@ -35,7 +35,7 @@ struct VoteTally: Identifiable, Hashable {
 
 struct RevealResult: Identifiable, Hashable {
     let day: Int
-    let eliminatedID: String
+    let eliminatedID: String? // nil = zero-vote day, nobody went out
     let topFive: [VoteTally]
     let totalVotes: Int
     let guessCorrectPercent: Int

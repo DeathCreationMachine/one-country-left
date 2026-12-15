@@ -25,7 +25,13 @@ struct HomeView: View {
                         theme: theme,
                         title: "Yesterday's reveal",
                         subtitle: "Day \(reveal.day) · \(groupedNumber(reveal.totalVotes)) votes · \(reveal.guessCorrectPercent)% guessed right") {
-                        VoteBars(theme: theme, reveal: reveal)
+                        if reveal.eliminatedID == nil {
+                            Text("Nobody voted, so nobody went out. All \(store.countriesLeft) countries are still standing — today counts double.")
+                                .font(TypeStyle.body(14, weight: .semibold))
+                                .foregroundColor(theme.muted)
+                        } else {
+                            VoteBars(theme: theme, reveal: reveal)
+                        }
                         ShareLink(item: store.revealShareText) {
                             HStack(spacing: 6) {
                                 Image(systemName: "square.and.arrow.up")
@@ -49,6 +55,7 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
         }
         .background(theme.bg)
+        .refreshable { await store.refreshRemote() }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             store.tick()
         }
@@ -120,6 +127,21 @@ struct HomeView: View {
             Text("196 countries. Everyone votes one out every day. Last one standing wins.")
                 .font(TypeStyle.body(14.5, weight: .medium))
                 .foregroundColor(theme.muted)
+            if store.isOffline {
+                HStack(spacing: 6) {
+                    Image(systemName: "wifi.slash").font(.system(size: 11, weight: .bold))
+                    Text(store.source == .cached
+                         ? "Offline — showing the last known world"
+                         : "Offline — preview world, votes not counted yet")
+                        .font(TypeStyle.body(12, weight: .bold))
+                }
+                .foregroundColor(theme.orange)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(theme.surface)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(theme.border, lineWidth: 1))
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -200,7 +222,7 @@ struct HomeView: View {
                 HStack {
                     HStack(spacing: 6) {
                         Circle().fill(theme.orange).frame(width: 7, height: 7)
-                        Text("LIVE MAP · TAP A COUNTRY")
+                        Text(store.source == .live ? "LIVE MAP · TAP A COUNTRY" : "MAP · TAP A COUNTRY")
                             .font(TypeStyle.heading(11))
                             .foregroundColor(theme.text)
                     }

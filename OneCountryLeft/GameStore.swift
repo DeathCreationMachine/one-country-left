@@ -5,7 +5,16 @@ import SwiftUI
 final class GameStore: ObservableObject {
     let countries: [Country] = CountryData.all
     private let service: GameService
+    private let remote = RemoteGameService()
     private let defaults = UserDefaults.standard
+
+    /// Where the numbers on screen come from. Simulated data is never
+    /// presented as live: the UI shows an offline indicator unless .live.
+    enum WorldSource { case live, cached, simulated }
+    @Published private(set) var source: WorldSource = .simulated
+    var isOffline: Bool { source != .live }
+    private var remoteRevealAt: Date?
+    private var hasCachedState = false
 
     @Published private(set) var today: Int = 1
     @Published private(set) var graveyard: [RevealResult] = []
@@ -40,17 +49,22 @@ final class GameStore: ObservableObject {
         bestStreak = defaults.integer(forKey: "ocl.bestStreak")
         correctGuesses = defaults.integer(forKey: "ocl.correctGuesses")
         totalGuesses = defaults.integer(forKey: "ocl.totalGuesses")
-        refreshDay()
+        refreshDay(evaluateGuess: false)
         seedFeed()
         updateCounters()
+        if let cached = loadCachedState() {
+            hasCachedState = true
+            applyRemote(cached, fromCache: true)
+        }
         if yesterdayReveal != nil && defaults.integer(forKey: "ocl.revealSeenDay") < today {
             showReveal = true
         }
+        Task { await refreshRemote() }
     }
 
     // MARK: - Derived state
 
-    var eliminatedIDs: Set<String> { Set(graveyard.map { $0.eliminatedID }) }
+    var eliminatedIDs: Set<String> { Set(graveyard.compactMap { $0.eliminatedID }) }
     var aliveCountries: [Country] { countries.filter { !eliminatedIDs.contains($0.id) } }
     var countriesLeft: Int { aliveCountries.count }
     var yesterdayReveal: RevealResult? { graveyard.last }
@@ -69,7 +83,10 @@ final class GameStore: ObservableObject {
     }
 
     var nextRevealDate: Date {
-        service.seasonStart.addingTimeInterval(Double(today) * 86400)
+        if source != .simulated, let remoteRevealAt = remoteRevealAt {
+            return remoteRevealAt
+        }
+        return service.seasonStart.addingTimeInterval(Double(today) * 86400)
     }
 
     var countdownText: String {
@@ -87,10 +104,10 @@ final class GameStore: ObservableObject {
 
     // MARK: - Day rollover / persistence
 
-    private func refreshDay() {
+    private func refreshDay(evaluateGuess: Bool = true) {
         today = service.dayNumber(on: Date())
         graveyard = service.history(throughDay: today - 1, countries: countries)
-        evaluateStoredGuess()
+        if evaluateGuess { evaluateStoredGuess() }
         if defaults.integer(forKey: "ocl.voteDay") == today {
             myVoteID = defaults.string(forKey: "ocl.voteID")
         } else {
@@ -131,10 +148,20 @@ final class GameStore: ObservableObject {
 
     func vote(for country: Country) {
         guard !seasonOver, !isEliminated(country) else { return }
+        let isFirstVoteToday = myVoteID == nil
         myVoteID = country.id
         defaults.set(today, forKey: "ocl.voteDay")
         defaults.set(country.id, forKey: "ocl.voteID")
-        votesToday += 1
+        if isFirstVoteToday { votesToday += 1 }
+        Task {
+            do {
+                let response = try await remote.postVote(countryID: country.id)
+                if response.day == today { votesToday = response.votesToday }
+                if source == .cached { source = .live }
+            } catch {
+                if source == .live { source = .cached }
+            }
+        }
     }
 
     func guess(_ country: Country) {
@@ -142,6 +169,14 @@ final class GameStore: ObservableObject {
         myGuessID = country.id
         defaults.set(today, forKey: "ocl.guessDay")
         defaults.set(country.id, forKey: "ocl.guessID")
+        Task {
+            do {
+                _ = try await remote.postGuess(countryID: country.id)
+                if source == .cached { source = .live }
+            } catch {
+                if source == .live { source = .cached }
+            }
+        }
     }
 
     func markRevealSeen() {
@@ -154,6 +189,10 @@ final class GameStore: ObservableObject {
     func tick() {
         now = Date()
         tickCount += 1
+        if tickCount % 20 == 0 {
+            Task { await refreshRemote() }
+        }
+        guard source == .simulated else { return }
         if service.dayNumber(on: now) != today {
             refreshDay()
             if yesterdayReveal != nil { showReveal = true }
@@ -162,6 +201,109 @@ final class GameStore: ObservableObject {
         if tickCount % 4 == 0, let item = service.randomFeedItem(alive: aliveCountries) {
             feed.insert(item, at: 0)
             if feed.count > 30 { feed.removeLast(feed.count - 30) }
+        }
+    }
+
+    // MARK: - Remote state
+
+    /// Fetch live state (also the pull-to-refresh action). On failure the
+    /// last good state stays on screen marked offline; with no cache at
+    /// all the simulated world is shown, also marked offline.
+    func refreshRemote() async {
+        do {
+            try? await remote.postHeartbeat()
+            let state = try await remote.fetchState()
+            applyRemote(state, fromCache: false)
+            saveCachedState(state)
+        } catch {
+            if source == .live {
+                source = .cached
+            } else if source == .simulated && !hasCachedState {
+                // No server, no cache: simulated world, honestly labelled.
+                // Score any stored guess against the simulated reveal now
+                // that we know the real one is not coming this launch.
+                evaluateStoredGuess()
+            }
+        }
+    }
+
+    private func applyRemote(_ state: RemoteState, fromCache: Bool) {
+        let previousDay = today
+        today = state.day
+        graveyard = state.history.map { $0.asRevealResult }
+        votesToday = state.votesToday
+        onlineCount = state.onlineNow
+        remoteRevealAt = ISO8601DateFormatter().date(from: state.revealAt)
+        feed = state.feed.map { item in
+            FeedItem(
+                id: stableFeedID(item),
+                fromCountryID: item.from,
+                targetCountryID: item.target,
+                date: ISO8601DateFormatter().date(from: item.at) ?? Date()
+            )
+        }
+        evaluateStoredGuess()
+        // Server is authoritative for today's picks. A local pick the
+        // server has not seen yet (POST failed earlier) is kept and
+        // re-sent, so an offline vote is never silently lost.
+        if let serverVote = state.myVote {
+            myVoteID = serverVote
+            defaults.set(today, forKey: "ocl.voteDay")
+            defaults.set(serverVote, forKey: "ocl.voteID")
+        } else if defaults.integer(forKey: "ocl.voteDay") == today,
+                  let localVote = defaults.string(forKey: "ocl.voteID"),
+                  !fromCache, let country = country(localVote), !isEliminated(country) {
+            myVoteID = localVote
+            vote(for: country)
+        } else if previousDay != today || !fromCache {
+            myVoteID = nil
+        }
+        if let serverGuess = state.myGuess {
+            myGuessID = serverGuess
+            defaults.set(today, forKey: "ocl.guessDay")
+            defaults.set(serverGuess, forKey: "ocl.guessID")
+        } else if defaults.integer(forKey: "ocl.guessDay") == today,
+                  let localGuess = defaults.string(forKey: "ocl.guessID"),
+                  !fromCache, let country = country(localGuess), !isEliminated(country) {
+            myGuessID = localGuess
+            guess(country)
+        } else if previousDay != today || !fromCache {
+            myGuessID = nil
+        }
+        source = fromCache ? .cached : .live
+        if yesterdayReveal != nil
+            && defaults.integer(forKey: "ocl.revealSeenDay") < today {
+            showReveal = true
+        }
+    }
+
+    private func stableFeedID(_ item: RemoteFeedItem) -> UUID {
+        var bytes = [UInt8](repeating: 0, count: 16)
+        var hash = stableHash(item.at + item.from + item.target)
+        for index in 0..<8 {
+            bytes[index] = UInt8(hash & 0xFF)
+            hash >>= 8
+        }
+        var second = stableHash(item.target + item.at)
+        for index in 8..<16 {
+            bytes[index] = UInt8(second & 0xFF)
+            second >>= 8
+        }
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3],
+                           bytes[4], bytes[5], bytes[6], bytes[7],
+                           bytes[8], bytes[9], bytes[10], bytes[11],
+                           bytes[12], bytes[13], bytes[14], bytes[15]))
+    }
+
+    private func loadCachedState() -> RemoteState? {
+        guard let data = defaults.data(forKey: "ocl.cachedState") else { return nil }
+        return try? JSONDecoder().decode(RemoteState.self, from: data)
+    }
+
+    private func saveCachedState(_ state: RemoteState) {
+        if let data = try? JSONEncoder().encode(state) {
+            defaults.set(data, forKey: "ocl.cachedState")
+            hasCachedState = true
         }
     }
 
@@ -192,8 +334,11 @@ final class GameStore: ObservableObject {
     // MARK: - Sharing
 
     var revealShareText: String {
-        guard let reveal = yesterdayReveal, let out = country(reveal.eliminatedID) else {
+        guard let reveal = yesterdayReveal else {
             return "One Country Left — one country voted out every day. \(countriesLeft) still standing."
+        }
+        guard let out = country(reveal.eliminatedID) else {
+            return "Day \(reveal.day) reveal: nobody voted, nobody went out. All \(countriesLeft) countries still standing on One Country Left."
         }
         var text = "Day \(reveal.day) reveal: \(out.flag) \(out.name) is OUT of One Country Left. "
         text += "\(countriesLeft) countries still standing. "

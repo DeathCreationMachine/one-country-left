@@ -179,11 +179,11 @@ struct LiveFeedPanel: View {
                     subtitle: "Targets stay secret — this is just the noise of the world deciding.") {
             VStack(spacing: 0) {
                 ForEach(Array(store.feed.prefix(8).enumerated()), id: \.element.id) { index, item in
-                    if let from = store.country(item.fromCountryID),
-                       let target = store.country(item.targetCountryID) {
+                    if let target = store.country(item.targetCountryID) {
+                        let from = store.country(item.fromCountryID)
                         HStack(spacing: 8) {
                             Circle().fill(theme.orange).frame(width: 6, height: 6)
-                            Text("\(from.flag) Someone from \(from.name) voted out")
+                            Text(from.map { "\($0.flag) Someone from \($0.name) voted out" } ?? "🌍 Someone voted out")
                                 .font(TypeStyle.body(13.5))
                                 .foregroundColor(theme.muted)
                                 .lineLimit(1)
@@ -220,10 +220,10 @@ struct GraveyardPanel: View {
 
     var body: some View {
         SectionCard(theme: theme, title: "The graveyard",
-                    subtitle: store.graveyard.isEmpty
+                    subtitle: store.eliminatedIDs.isEmpty
                         ? "Nobody is out yet. The first reveal lands at 00:00 UTC."
-                        : "\(store.graveyard.count) out · \(store.countriesLeft) still standing") {
-            if store.graveyard.isEmpty {
+                        : "\(store.eliminatedIDs.count) out · \(store.countriesLeft) still standing") {
+            if store.eliminatedIDs.isEmpty {
                 Text("🪦  All 196 countries are still on the map.")
                     .font(TypeStyle.body(14, weight: .semibold))
                     .foregroundColor(theme.muted)
