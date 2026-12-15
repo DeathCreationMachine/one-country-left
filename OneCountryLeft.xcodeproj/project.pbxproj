@@ -1,0 +1,296 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		16E2E493DEF995DE765E944F /* OneCountryLeftApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 264D0A30F5EB76C159C8C2D6 /* OneCountryLeftApp.swift */; };
+		B64C017815BA17C6A69F319D /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0653C24243494DA68248D0C1 /* Theme.swift */; };
+		0979B0FBFA76A7BA7B1EA765 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EA4C1B9FB515B61DF27372E /* Models.swift */; };
+		D0452D0D4949381AB0C5B80E /* CountryData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1601C3C258FFBA7FA8D1E62F /* CountryData.swift */; };
+		DC3626B29244514A626D30B4 /* GameService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C2FD1B8FD6BA1FC426A3429 /* GameService.swift */; };
+		DABA859E5419E88585F998BD /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D459DD781F69FF7ADB4206A6 /* GameStore.swift */; };
+		38BB59793F403C2942CAF7B5 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCE5C68BB9D0F3459E08EE72 /* NotificationManager.swift */; };
+		FE272EF31FB15A6F25956EC4 /* WorldMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0401849A367BD05FBDD03E6F /* WorldMapView.swift */; };
+		EC81C3BE6117909199B4165B /* Panels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F4322C965614CAA57E1CD97 /* Panels.swift */; };
+		87F1CF29C36D02D143936F08 /* Sheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81216CFE6636BBD475786D0E /* Sheets.swift */; };
+		8BA0656E64067BAB51C4C6BA /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B7943E5C8CE68F811315BE /* HomeView.swift */; };
+		AE8355B38E8066A449DB4077 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B3C3FED0B29BB47182D46810 /* Assets.xcassets */; };
+		62EFA897E9D7C0C50F4422BA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 68AA449C6C9DB946DB916E96 /* PrivacyInfo.xcprivacy */; };
+		E9605333F60286551A2535C6 /* countries.json in Resources */ = {isa = PBXBuildFile; fileRef = 48AC3F831F29492CFF9DB75C /* countries.json */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		264D0A30F5EB76C159C8C2D6 /* OneCountryLeftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneCountryLeftApp.swift; sourceTree = "<group>"; };
+		0653C24243494DA68248D0C1 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		4EA4C1B9FB515B61DF27372E /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		1601C3C258FFBA7FA8D1E62F /* CountryData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CountryData.swift; sourceTree = "<group>"; };
+		2C2FD1B8FD6BA1FC426A3429 /* GameService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameService.swift; sourceTree = "<group>"; };
+		D459DD781F69FF7ADB4206A6 /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
+		FCE5C68BB9D0F3459E08EE72 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		0401849A367BD05FBDD03E6F /* WorldMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapView.swift; sourceTree = "<group>"; };
+		5F4322C965614CAA57E1CD97 /* Panels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels.swift; sourceTree = "<group>"; };
+		81216CFE6636BBD475786D0E /* Sheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sheets.swift; sourceTree = "<group>"; };
+		91B7943E5C8CE68F811315BE /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		B3C3FED0B29BB47182D46810 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		68AA449C6C9DB946DB916E96 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		48AC3F831F29492CFF9DB75C /* countries.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = countries.json; sourceTree = "<group>"; };
+		4F635A7A11E2BD74F8668424 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		CBFEA38BAC4A1F7A99D4BE57 /* OneCountryLeft.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OneCountryLeft.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		519CB75B0039045649B95784 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		F50A2163C1BFA1A9C336384A = {
+			isa = PBXGroup;
+			children = (
+				88DD548AA8162B35D9179A40 /* OneCountryLeft */,
+				9CF53723BD948400CA6F9018 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		88DD548AA8162B35D9179A40 /* OneCountryLeft */ = {
+			isa = PBXGroup;
+			children = (
+				264D0A30F5EB76C159C8C2D6 /* OneCountryLeftApp.swift */,
+				0653C24243494DA68248D0C1 /* Theme.swift */,
+				4EA4C1B9FB515B61DF27372E /* Models.swift */,
+				1601C3C258FFBA7FA8D1E62F /* CountryData.swift */,
+				2C2FD1B8FD6BA1FC426A3429 /* GameService.swift */,
+				D459DD781F69FF7ADB4206A6 /* GameStore.swift */,
+				FCE5C68BB9D0F3459E08EE72 /* NotificationManager.swift */,
+				0401849A367BD05FBDD03E6F /* WorldMapView.swift */,
+				5F4322C965614CAA57E1CD97 /* Panels.swift */,
+				81216CFE6636BBD475786D0E /* Sheets.swift */,
+				91B7943E5C8CE68F811315BE /* HomeView.swift */,
+				B3C3FED0B29BB47182D46810 /* Assets.xcassets */,
+				68AA449C6C9DB946DB916E96 /* PrivacyInfo.xcprivacy */,
+				48AC3F831F29492CFF9DB75C /* countries.json */,
+				4F635A7A11E2BD74F8668424 /* Info.plist */,
+			);
+			path = OneCountryLeft;
+			sourceTree = "<group>";
+		};
+		9CF53723BD948400CA6F9018 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CBFEA38BAC4A1F7A99D4BE57 /* OneCountryLeft.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		FC7DCC87D68E650F3942BA39 /* OneCountryLeft */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 865CE281F9776C9931EFBAE3 /* Build configuration list for PBXNativeTarget "OneCountryLeft" */;
+			buildPhases = (
+				8B6B3F1F91B8A6FB910557AF /* Sources */,
+				519CB75B0039045649B95784 /* Frameworks */,
+				3C435088A8BA6FBC92965998 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OneCountryLeft;
+			productName = OneCountryLeft;
+			productReference = CBFEA38BAC4A1F7A99D4BE57 /* OneCountryLeft.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		832A7F1E9169A353D3F7617E /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					FC7DCC87D68E650F3942BA39 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = 5BCE631CF79B9B617352EFB2 /* Build configuration list for PBXProject "OneCountryLeft" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = F50A2163C1BFA1A9C336384A;
+			productRefGroup = 9CF53723BD948400CA6F9018 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FC7DCC87D68E650F3942BA39 /* OneCountryLeft */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8B6B3F1F91B8A6FB910557AF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				16E2E493DEF995DE765E944F /* OneCountryLeftApp.swift in Sources */,
+				B64C017815BA17C6A69F319D /* Theme.swift in Sources */,
+				0979B0FBFA76A7BA7B1EA765 /* Models.swift in Sources */,
+				D0452D0D4949381AB0C5B80E /* CountryData.swift in Sources */,
+				DC3626B29244514A626D30B4 /* GameService.swift in Sources */,
+				DABA859E5419E88585F998BD /* GameStore.swift in Sources */,
+				38BB59793F403C2942CAF7B5 /* NotificationManager.swift in Sources */,
+				FE272EF31FB15A6F25956EC4 /* WorldMapView.swift in Sources */,
+				EC81C3BE6117909199B4165B /* Panels.swift in Sources */,
+				87F1CF29C36D02D143936F08 /* Sheets.swift in Sources */,
+				8BA0656E64067BAB51C4C6BA /* HomeView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3C435088A8BA6FBC92965998 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AE8355B38E8066A449DB4077 /* Assets.xcassets in Resources */,
+				62EFA897E9D7C0C50F4422BA /* PrivacyInfo.xcprivacy in Resources */,
+				E9605333F60286551A2535C6 /* countries.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		C1A35A426820987AC89B0630 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		EB4428B7746218DA253AED9B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		EB28E5036893DBEC6016B4B6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = OneCountryLeft/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abdulrahman.onecountryleft;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		715271AAD4E2CE3C969BBECA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = OneCountryLeft/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abdulrahman.onecountryleft;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5BCE631CF79B9B617352EFB2 /* Build configuration list for PBXProject "OneCountryLeft" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C1A35A426820987AC89B0630 /* Debug */,
+				EB4428B7746218DA253AED9B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		865CE281F9776C9931EFBAE3 /* Build configuration list for PBXNativeTarget "OneCountryLeft" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EB28E5036893DBEC6016B4B6 /* Debug */,
+				715271AAD4E2CE3C969BBECA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 832A7F1E9169A353D3F7617E /* Project object */;
+}
