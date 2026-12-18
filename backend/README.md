@@ -1,7 +1,7 @@
 # One Country Left — backend
 
 Real global voting for the iOS app: a Cloudflare Worker + D1 database.
-Free tier is plenty to launch. No accounts, no crypto, no ads — just the
+Free tier is plenty to launch. Optional accounts, no crypto, no ads — just the
 daily game, for real this time.
 
 ## Architecture
@@ -149,3 +149,32 @@ public parts of `/state` (everything except `myVote/myGuess`) cuts it
 by an order of magnitude when needed. None of this needs doing at
 launch — the $5/mo Workers Paid plan is the only step that matters
 until well past 100k DAU.
+
+
+## Accounts (optional)
+
+Guest play needs no account and every game endpoint works exactly as
+before. Signing in links the device identity to a user (`user_devices`)
+so picks/streak identity survive reinstall. Providers:
+
+| Route | Body | Notes |
+|---|---|---|
+| `POST /auth/apple` | `{identityToken, device?, displayName?}` | JWT verified vs Apple JWKS, `aud` = bundle id |
+| `POST /auth/google` | `{idToken, device?, displayName?}` | JWT verified vs Google JWKS, `aud` must be in `GOOGLE_CLIENT_IDS` var; 503 until filled |
+| `POST /auth/email/register` | `{email, password, device?}` | PBKDF2-HMAC-SHA256, 100k iterations, per-user salt |
+| `POST /auth/email/login` | `{email, password, device?}` | generic 401, constant-cost for unknown emails |
+| `POST /auth/link-device` | `{device}` + Bearer | link another device to the account |
+| `GET /auth/me` | Bearer | current user |
+| `POST /auth/logout` | Bearer | revoke this session |
+| `DELETE /auth/me` (or `POST /auth/delete`) | Bearer | delete account + linked votes/guesses |
+
+Sessions are random bearer tokens (90 days), stored only as salted
+SHA-256 hashes. Auth endpoints are rate-limited to 15/min/IP. A valid
+session sent with `/vote` or `/guess` links that device automatically.
+Same verified email across providers attaches to one account.
+
+**Deploy:** run `migrations/0002_accounts.sql` against remote D1 (the
+worker also creates the tables lazily, so order is not critical), set
+`GOOGLE_CLIENT_IDS` in `wrangler.toml` to the real iOS + web client IDs,
+then `npm run deploy`. No password-reset email flow yet — email users
+who forget a password need manual help until that is built.

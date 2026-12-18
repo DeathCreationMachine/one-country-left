@@ -17,6 +17,10 @@ SEASON_START = "2026-12-16"
 ALLOW_TEST_CLOCK = "0"
 # Distinct devices allowed to vote per IP per day.
 IP_DEVICE_CAP = "20"
+# Google Sign-In audiences (comma-separated iOS + web client IDs).
+# TODO_FILL_GOOGLE_CLIENT_IDS: replace with real IDs from Google Cloud
+# Console; until then /auth/google returns 503 google_not_configured.
+GOOGLE_CLIENT_IDS = "599140635102-s9ej36rsdjtmqqkfshl5sci7egr9d1jr.apps.googleusercontent.com,599140635102-m2svl8csfhn0o6uk8bjlr0js44go64hv.apps.googleusercontent.com"
 
 [[d1_databases]]
 binding = "DB"
