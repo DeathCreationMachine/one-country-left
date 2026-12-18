@@ -6,7 +6,7 @@
 //
 // Privacy: device ids and IPs are stored only as salted SHA-256 hashes.
 // The only location kept is the voter's country (request.cf.country).
-// No accounts, no names, no raw identifiers.
+// Accounts are optional (Apple / Google / email); guest play needs none.
 
 import { COUNTRY_CODES } from "./countries.js"; // generated, see scripts/
 const COUNTRY_SET = new Set(COUNTRY_CODES);
@@ -105,13 +105,13 @@ function error(code, status) {
 // naive flooding, not a hard guarantee. v2 hardening: App Attest +
 // Cloudflare rate-limiting rules (see README).
 const rateBuckets = new Map();
-function rateLimited(key, now) {
+function rateLimited(key, now, limit = RATE_LIMIT_PER_MINUTE) {
   const windowStart = Math.floor(now / 60000);
   const bucketKey = key + ":" + windowStart;
   const count = (rateBuckets.get(bucketKey) || 0) + 1;
   rateBuckets.set(bucketKey, count);
   if (rateBuckets.size > 10000) rateBuckets.clear();
-  return count > RATE_LIMIT_PER_MINUTE;
+  return count > limit;
 }
 
 // --------------------------------------------------------------- reveals ---
@@ -286,11 +286,11 @@ async function handleState(request, env, now) {
   });
 }
 
-async function readBody(request) {
+async function readBody(request, maxBytes = MAX_BODY_BYTES) {
   const declared = Number(request.headers.get("content-length") || 0);
-  if (declared > MAX_BODY_BYTES) return { tooLarge: true };
+  if (declared > maxBytes) return { tooLarge: true };
   const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) return { tooLarge: true };
+  if (text.length > maxBytes) return { tooLarge: true };
   try {
     return { body: JSON.parse(text || "{}") };
   } catch (_) {
@@ -370,6 +370,7 @@ async function handleVote(request, env, now) {
     .bind(pick.today, from, pick.country, now)
     .run();
 
+  await associateSessionDevice(request, env, pick.device, now);
   const votesRow = await db
     .prepare("SELECT COUNT(*) AS n FROM votes WHERE day = ?")
     .bind(pick.today)
@@ -394,6 +395,7 @@ async function handleGuess(request, env, now) {
     )
     .bind(pick.today, pick.hash, pick.country, now, now)
     .run();
+  await associateSessionDevice(request, env, pick.device, now);
   return json({ ok: true, day: pick.today, myGuess: pick.country });
 }
 
@@ -418,6 +420,513 @@ async function handleHeartbeat(request, env, now) {
   return json({ ok: true, onlineNow: onlineRow ? onlineRow.n : 0 });
 }
 
+// ------------------------------------------------------------------ auth ---
+// Optional accounts. Guest play is unchanged: every game endpoint works
+// with only a device id. Signing in links that device identity to a user
+// so picks/streak identity survive a reinstall or a new phone.
+//
+// Providers: Sign in with Apple (identity token verified against Apple
+// JWKS), Google (ID token verified against Google JWKS), email+password
+// (PBKDF2-HMAC-SHA256 via WebCrypto, per-user salt, never plaintext).
+// Sessions are random bearer tokens; only a salted SHA-256 hash is stored.
+
+const APPLE_ISSUER = "https://appleid.apple.com";
+const APPLE_JWKS_URL = "https://appleid.apple.com/auth/keys";
+const APPLE_AUDIENCE = "com.abdulrahman.onecountryleft"; // bundle id
+const GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
+const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
+const SESSION_TTL_MS = 90 * DAY_MS;
+const PBKDF2_ITERATIONS = 100000;
+const AUTH_RATE_LIMIT_PER_MINUTE = 15;
+const AUTH_MAX_BODY_BYTES = 16384; // identity tokens exceed the game cap
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const AUTH_TABLES_SQL = [
+  `CREATE TABLE IF NOT EXISTS users (
+     id TEXT PRIMARY KEY,
+     email TEXT,
+     display_name TEXT,
+     password_hash TEXT,
+     password_salt TEXT,
+     password_iterations INTEGER,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email
+     ON users (email) WHERE email IS NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS user_identities (
+     provider TEXT NOT NULL,
+     subject TEXT NOT NULL,
+     user_id TEXT NOT NULL,
+     email TEXT,
+     created_at INTEGER NOT NULL,
+     PRIMARY KEY (provider, subject)
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_identities_user ON user_identities (user_id)`,
+  `CREATE TABLE IF NOT EXISTS sessions (
+     token_hash TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     device_hash TEXT,
+     created_at INTEGER NOT NULL,
+     expires_at INTEGER NOT NULL,
+     last_seen INTEGER NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id)`,
+  `CREATE TABLE IF NOT EXISTS user_devices (
+     device_hash TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     linked_at INTEGER NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_user_devices_user ON user_devices (user_id)`,
+];
+
+const authTablesReadyFor = new WeakSet();
+/** Idempotent; also shipped as migrations/0002_accounts.sql. Safe to run
+ *  lazily so a deploy that forgets the migration still works. */
+async function ensureAuthTables(env) {
+  if (authTablesReadyFor.has(env.DB)) return;
+  for (const sql of AUTH_TABLES_SQL) {
+    await env.DB.prepare(sql).run();
+  }
+  authTablesReadyFor.add(env.DB);
+}
+
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64UrlDecode(text) {
+  const padded = text.replace(/-/g, "+").replace(/_/g, "/")
+    .padEnd(Math.ceil(text.length / 4) * 4, "=");
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+}
+
+function randomToken() {
+  return base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+async function sessionTokenHash(env, token) {
+  return sha256Hex(salt(env) + ":session:" + token);
+}
+
+const jwksCache = new Map(); // url -> {keys, fetchedAt}
+async function fetchJwks(url) {
+  const cached = jwksCache.get(url);
+  if (cached && Date.now() - cached.fetchedAt < 3600000) return cached.keys;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("jwks_fetch_failed");
+  const body = await res.json();
+  const keys = Array.isArray(body.keys) ? body.keys : [];
+  jwksCache.set(url, { keys, fetchedAt: Date.now() });
+  return keys;
+}
+
+/** Verify an RS256 JWT against a JWKS endpoint. Returns claims or null. */
+async function verifyJwt(token, { jwksUrl, issuers, audiences, now }) {
+  if (typeof token !== "string" || token.length > 8192) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  let header, claims;
+  try {
+    header = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0])));
+    claims = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[1])));
+  } catch (_) {
+    return null;
+  }
+  if (header.alg !== "RS256" || typeof header.kid !== "string") return null;
+  if (!issuers.includes(claims.iss)) return null;
+  const auds = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+  if (!auds.some((a) => audiences.includes(a))) return null;
+  const nowSec = Math.floor(now / 1000);
+  if (typeof claims.exp !== "number" || claims.exp <= nowSec) return null;
+  if (typeof claims.sub !== "string" || !claims.sub) return null;
+
+  let keys;
+  try {
+    keys = await fetchJwks(jwksUrl);
+  } catch (_) {
+    return null;
+  }
+  const jwk = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
+  if (!jwk) {
+    jwksCache.delete(jwksUrl); // key rotation: refetch once
+    try {
+      keys = await fetchJwks(jwksUrl);
+    } catch (_) {
+      return null;
+    }
+  }
+  const retryJwk = keys.find((k) => k.kid === header.kid && k.kty === "RSA");
+  if (!retryJwk) return null;
+  try {
+    const key = await crypto.subtle.importKey(
+      "jwk",
+      { kty: "RSA", n: retryJwk.n, e: retryJwk.e, alg: "RS256", ext: true },
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const valid = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5",
+      key,
+      base64UrlDecode(parts[2]),
+      new TextEncoder().encode(parts[0] + "." + parts[1])
+    );
+    return valid ? claims : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function hashPassword(password, saltBytes, iterations) {
+  const material = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: saltBytes, iterations },
+    material,
+    256
+  );
+  return base64UrlEncode(new Uint8Array(bits));
+}
+
+function timingSafeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function publicUser(env, userId) {
+  const user = await env.DB
+    .prepare("SELECT id, email, display_name, created_at FROM users WHERE id = ?")
+    .bind(userId)
+    .first();
+  if (!user) return null;
+  const { results: identities } = await env.DB
+    .prepare("SELECT provider FROM user_identities WHERE user_id = ?")
+    .bind(userId)
+    .all();
+  const providers = identities.map((r) => r.provider);
+  const me = await env.DB
+    .prepare("SELECT password_hash FROM users WHERE id = ?")
+    .bind(userId)
+    .first();
+  if (me && me.password_hash && !providers.includes("email")) providers.push("email");
+  const devices = await env.DB
+    .prepare("SELECT COUNT(*) AS n FROM user_devices WHERE user_id = ?")
+    .bind(userId)
+    .first();
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.display_name,
+    providers,
+    linkedDevices: devices ? devices.n : 0,
+    createdAt: new Date(user.created_at).toISOString(),
+  };
+}
+
+async function linkDevice(env, userId, device, now) {
+  if (typeof device !== "string" || !UUID_RE.test(device)) return false;
+  const hash = await deviceHash(env, device);
+  await env.DB
+    .prepare(
+      `INSERT INTO user_devices (device_hash, user_id, linked_at) VALUES (?, ?, ?)
+       ON CONFLICT(device_hash) DO UPDATE SET
+         user_id = excluded.user_id, linked_at = excluded.linked_at`
+    )
+    .bind(hash, userId, now)
+    .run();
+  return true;
+}
+
+async function createSession(env, userId, device, now) {
+  const token = randomToken();
+  const hash =
+    typeof device === "string" && UUID_RE.test(device)
+      ? await deviceHash(env, device)
+      : null;
+  await env.DB
+    .prepare(
+      `INSERT INTO sessions
+         (token_hash, user_id, device_hash, created_at, expires_at, last_seen)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    )
+    .bind(await sessionTokenHash(env, token), userId, hash, now, now + SESSION_TTL_MS, now)
+    .run();
+  if (device) await linkDevice(env, userId, device, now);
+  return token;
+}
+
+async function authSuccess(env, userId, device, now) {
+  const token = await createSession(env, userId, device, now);
+  return json({
+    ok: true,
+    token,
+    expiresAt: new Date(now + SESSION_TTL_MS).toISOString(),
+    user: await publicUser(env, userId),
+  });
+}
+
+/** Resolve Authorization: Bearer <token> to a user id, or null. */
+async function sessionUserId(request, env, now) {
+  const header = request.headers.get("authorization") || "";
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  if (!match) return null;
+  await ensureAuthTables(env);
+  const row = await env.DB
+    .prepare("SELECT user_id, expires_at FROM sessions WHERE token_hash = ?")
+    .bind(await sessionTokenHash(env, match[1].trim()))
+    .first();
+  if (!row || row.expires_at <= now) return null;
+  return row.user_id;
+}
+
+/** If a valid session rides along on a game request, associate the
+ *  device with that user. Guests (no header) are untouched. */
+async function associateSessionDevice(request, env, device, now) {
+  try {
+    const userId = await sessionUserId(request, env, now);
+    if (userId) await linkDevice(env, userId, device, now);
+  } catch (_) {
+    // Association must never break voting.
+  }
+}
+
+async function findOrCreateProviderUser(env, provider, claims, displayName, now) {
+  const existing = await env.DB
+    .prepare("SELECT user_id FROM user_identities WHERE provider = ? AND subject = ?")
+    .bind(provider, claims.sub)
+    .first();
+  if (existing) {
+    if (displayName) {
+      await env.DB
+        .prepare(
+          "UPDATE users SET display_name = COALESCE(display_name, ?), updated_at = ? WHERE id = ?"
+        )
+        .bind(displayName, now, existing.user_id)
+        .run();
+    }
+    return existing.user_id;
+  }
+  const email =
+    typeof claims.email === "string" && EMAIL_RE.test(claims.email)
+      ? claims.email.toLowerCase()
+      : null;
+  // Same verified email as an existing account: attach this provider to it
+  // instead of creating a duplicate account.
+  if (email && claims.email_verified !== false && claims.email_verified !== "false") {
+    const byEmail = await env.DB
+      .prepare("SELECT id FROM users WHERE email = ?")
+      .bind(email)
+      .first();
+    if (byEmail) {
+      await env.DB
+        .prepare(
+          `INSERT OR IGNORE INTO user_identities
+             (provider, subject, user_id, email, created_at) VALUES (?, ?, ?, ?, ?)`
+        )
+        .bind(provider, claims.sub, byEmail.id, email, now)
+        .run();
+      return byEmail.id;
+    }
+  }
+  const userId = crypto.randomUUID();
+  await env.DB
+    .prepare(
+      `INSERT INTO users (id, email, display_name, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)`
+    )
+    .bind(userId, email, displayName || null, now, now)
+    .run();
+  await env.DB
+    .prepare(
+      `INSERT INTO user_identities (provider, subject, user_id, email, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    )
+    .bind(provider, claims.sub, userId, email, now)
+    .run();
+  return userId;
+}
+
+function cleanDisplayName(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().slice(0, 80);
+  return trimmed || null;
+}
+
+async function readAuthBody(request) {
+  const result = await readBody(request, AUTH_MAX_BODY_BYTES);
+  if (result.tooLarge) return { response: error("payload_too_large", 413) };
+  if (result.invalid || !result.body || typeof result.body !== "object") {
+    return { response: error("invalid_json", 400) };
+  }
+  return { body: result.body };
+}
+
+async function handleAuthApple(request, env, now) {
+  const { body, response } = await readAuthBody(request);
+  if (response) return response;
+  await ensureAuthTables(env);
+  const claims = await verifyJwt(body.identityToken, {
+    jwksUrl: env.APPLE_JWKS_URL || APPLE_JWKS_URL,
+    issuers: [APPLE_ISSUER],
+    audiences: [env.APPLE_AUDIENCE || APPLE_AUDIENCE],
+    now,
+  });
+  if (!claims) return error("invalid_apple_token", 401);
+  const userId = await findOrCreateProviderUser(
+    env, "apple", claims, cleanDisplayName(body.displayName), now
+  );
+  return authSuccess(env, userId, body.device, now);
+}
+
+async function handleAuthGoogle(request, env, now) {
+  const { body, response } = await readAuthBody(request);
+  if (response) return response;
+  const audiences = String(env.GOOGLE_CLIENT_IDS || "")
+    .split(",").map((s) => s.trim()).filter(Boolean)
+    .filter((s) => !s.startsWith("TODO"));
+  if (audiences.length === 0) return error("google_not_configured", 503);
+  await ensureAuthTables(env);
+  const claims = await verifyJwt(body.idToken, {
+    jwksUrl: env.GOOGLE_JWKS_URL || GOOGLE_JWKS_URL,
+    issuers: GOOGLE_ISSUERS,
+    audiences,
+    now,
+  });
+  if (!claims) return error("invalid_google_token", 401);
+  const userId = await findOrCreateProviderUser(
+    env, "google", claims, cleanDisplayName(body.displayName || claims.name), now
+  );
+  return authSuccess(env, userId, body.device, now);
+}
+
+function validCredentials(body) {
+  const email =
+    typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!EMAIL_RE.test(email) || email.length > 254) return null;
+  if (password.length < 8 || password.length > 200) return null;
+  return { email, password };
+}
+
+async function handleEmailRegister(request, env, now) {
+  const { body, response } = await readAuthBody(request);
+  if (response) return response;
+  const creds = validCredentials(body);
+  if (!creds) return error("invalid_email_or_password", 400);
+  await ensureAuthTables(env);
+  const existing = await env.DB
+    .prepare("SELECT id FROM users WHERE email = ?")
+    .bind(creds.email)
+    .first();
+  if (existing) return error("email_already_registered", 409);
+  const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+  const passwordHash = await hashPassword(creds.password, saltBytes, PBKDF2_ITERATIONS);
+  const userId = crypto.randomUUID();
+  await env.DB
+    .prepare(
+      `INSERT INTO users
+         (id, email, display_name, password_hash, password_salt,
+          password_iterations, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      userId, creds.email, cleanDisplayName(body.displayName),
+      passwordHash, base64UrlEncode(saltBytes), PBKDF2_ITERATIONS, now, now
+    )
+    .run();
+  return authSuccess(env, userId, body.device, now);
+}
+
+async function handleEmailLogin(request, env, now) {
+  const { body, response } = await readAuthBody(request);
+  if (response) return response;
+  const creds = validCredentials(body);
+  if (!creds) return error("invalid_credentials", 401);
+  await ensureAuthTables(env);
+  const user = await env.DB
+    .prepare(
+      `SELECT id, password_hash, password_salt, password_iterations
+         FROM users WHERE email = ?`
+    )
+    .bind(creds.email)
+    .first();
+  // Always run PBKDF2 so unknown emails cost the same as wrong passwords.
+  const saltBytes = user && user.password_salt
+    ? base64UrlDecode(user.password_salt)
+    : new Uint8Array(16);
+  const iterations =
+    user && user.password_iterations ? user.password_iterations : PBKDF2_ITERATIONS;
+  const candidate = await hashPassword(creds.password, saltBytes, iterations);
+  if (!user || !user.password_hash || !timingSafeEqual(candidate, user.password_hash)) {
+    return error("invalid_credentials", 401);
+  }
+  return authSuccess(env, user.id, body.device, now);
+}
+
+async function handleAuthMe(request, env, now) {
+  const userId = await sessionUserId(request, env, now);
+  if (!userId) return error("unauthorized", 401);
+  const user = await publicUser(env, userId);
+  if (!user) return error("unauthorized", 401);
+  return json({ ok: true, user });
+}
+
+async function handleLinkDevice(request, env, now) {
+  const userId = await sessionUserId(request, env, now);
+  if (!userId) return error("unauthorized", 401);
+  const { body, response } = await readAuthBody(request);
+  if (response) return response;
+  if (!(await linkDevice(env, userId, body.device, now))) {
+    return error("invalid_device", 400);
+  }
+  return json({ ok: true, user: await publicUser(env, userId) });
+}
+
+async function handleAuthLogout(request, env, now) {
+  const header = request.headers.get("authorization") || "";
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  if (match) {
+    await ensureAuthTables(env);
+    await env.DB
+      .prepare("DELETE FROM sessions WHERE token_hash = ?")
+      .bind(await sessionTokenHash(env, match[1].trim()))
+      .run();
+  }
+  return json({ ok: true });
+}
+
+/** Apple requires in-app account deletion. Removes the account, its
+ *  sessions/identities/device links, and the linked devices' votes,
+ *  guesses and heartbeats. Past reveal tallies (already public, aggregate)
+ *  are not rewritten. */
+async function handleDeleteAccount(request, env, now) {
+  const userId = await sessionUserId(request, env, now);
+  if (!userId) return error("unauthorized", 401);
+  const { results: devices } = await env.DB
+    .prepare("SELECT device_hash FROM user_devices WHERE user_id = ?")
+    .bind(userId)
+    .all();
+  for (const { device_hash } of devices) {
+    await env.DB.prepare("DELETE FROM votes WHERE device_hash = ?").bind(device_hash).run();
+    await env.DB.prepare("DELETE FROM guesses WHERE device_hash = ?").bind(device_hash).run();
+    await env.DB.prepare("DELETE FROM heartbeats WHERE device_hash = ?").bind(device_hash).run();
+  }
+  await env.DB.prepare("DELETE FROM user_devices WHERE user_id = ?").bind(userId).run();
+  await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
+  await env.DB.prepare("DELETE FROM user_identities WHERE user_id = ?").bind(userId).run();
+  await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(userId).run();
+  return json({ ok: true, deleted: true });
+}
+
 // ----------------------------------------------------------------- entry ---
 
 export async function handleRequest(request, env) {
@@ -432,8 +941,32 @@ export async function handleRequest(request, env) {
     if (request.method === "GET" && path === "/state") {
       return await handleState(request, env, now);
     }
+    if (request.method === "GET" && path === "/auth/me") {
+      return await handleAuthMe(request, env, now);
+    }
+    if (request.method === "DELETE" && path === "/auth/me") {
+      const ip = await ipHash(env, request);
+      if (rateLimited("auth:" + ip, now, AUTH_RATE_LIMIT_PER_MINUTE)) {
+        return error("rate_limited", 429);
+      }
+      return await handleDeleteAccount(request, env, now);
+    }
     if (request.method === "POST") {
       const ip = await ipHash(env, request);
+      if (path.startsWith("/auth/")) {
+        // Stricter bucket for credential endpoints.
+        if (rateLimited("auth:" + ip, now, AUTH_RATE_LIMIT_PER_MINUTE)) {
+          return error("rate_limited", 429);
+        }
+        if (path === "/auth/apple") return await handleAuthApple(request, env, now);
+        if (path === "/auth/google") return await handleAuthGoogle(request, env, now);
+        if (path === "/auth/email/register") return await handleEmailRegister(request, env, now);
+        if (path === "/auth/email/login") return await handleEmailLogin(request, env, now);
+        if (path === "/auth/link-device") return await handleLinkDevice(request, env, now);
+        if (path === "/auth/logout") return await handleAuthLogout(request, env, now);
+        if (path === "/auth/delete") return await handleDeleteAccount(request, env, now);
+        return error("not_found", 404);
+      }
       if (rateLimited(ip, now)) return error("rate_limited", 429);
       if (path === "/vote") return await handleVote(request, env, now);
       if (path === "/guess") return await handleGuess(request, env, now);
@@ -463,5 +996,12 @@ export default {
       .prepare("DELETE FROM heartbeats WHERE last_seen < ?")
       .bind(now - DAY_MS)
       .run();
+    try {
+      await ensureAuthTables(env);
+      await env.DB
+        .prepare("DELETE FROM sessions WHERE expires_at < ?")
+        .bind(now)
+        .run();
+    } catch (_) {}
   },
 };
