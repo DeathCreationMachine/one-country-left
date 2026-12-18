@@ -43,7 +43,9 @@ world map,countries,voting game,daily game,elimination,guess,geography,streak
 
 ## Review notes draft
 
-No account is required. Voting runs on our server with an anonymous
+No account is required; an optional account (Sign in with Apple, Google,
+or email) only keeps picks/streak across devices and can be deleted
+in-app. Voting runs on our server with an anonymous
 per-install device ID (stored hashed) and country-level location for the
 live feed; vote targets stay secret until the daily reveal. The free
 version shows Appodeal ads (ATT prompt on first launch); Pro, Season

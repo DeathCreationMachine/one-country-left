@@ -3,8 +3,11 @@
 Last updated: [date of publication]
 
 One Country Left is a daily country-elimination game with real worldwide
-voting. There are no accounts: you never give us a name, email address or
-password.
+voting. You can play as a guest with no account. An account is optional:
+if you choose to sign in with Apple, Google, or an email and password, we
+store the account details described below so your picks and streak stay
+attached to you across reinstalls and new phones. An account never
+changes voting.
 
 ## What we collect
 
@@ -22,6 +25,14 @@ server:
   daily reveal. We do not store your IP address or any more precise
   location.
 - **Your votes and guesses**, tied to the hashed device identifier above.
+- **Account details (only if you sign in)** — your email address and, if
+  you share it, your name; for Apple/Google, the provider's stable user
+  identifier for this app; for email accounts, a one-way hashed version
+  of your password (we never see or store the password itself). Signing
+  in links your device identifier to your account. You can delete your
+  account at any time in the app (Account → Delete account), which
+  removes the account, its sign-ins, device links, and the votes and
+  guesses linked to it.
 
 ## Advertising and purchases
 
@@ -48,8 +59,9 @@ game record. Live-feed entries are deleted after 7 days and presence
 Your device identifier, daily vote and guess, streak and statistics,
 theme choice and notification preference are stored locally
 (UserDefaults), along with a cached copy of the last game state so the
-app opens offline. Deleting the app deletes this data; a reinstall gets
-a fresh anonymous identifier.
+app opens offline. If you sign in, your session token is stored in the
+iOS Keychain. Deleting the app deletes the local game data; a reinstall
+gets a fresh anonymous identifier unless you sign in again.
 
 ## Notifications
 

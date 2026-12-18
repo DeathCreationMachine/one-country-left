@@ -37,7 +37,9 @@ fallbacks in order: **Last Country Left**, then **Vote the World Out**
   Appodeal and mediated networks, used for tracking (third-party
   advertising + analytics) after ATT consent.
 - **Purchase history**, app functionality (entitlements).
-  No account, name or email. PrivacyInfo.xcprivacy declares the above;
+- **Email address, name, user ID** (optional account: Apple / Google /
+  email), linked to the user, not tracking, app functionality.
+  PrivacyInfo.xcprivacy declares the above;
   refresh SKAdNetworkItems + tracking domains from Appodeal's current
   privacy docs at submission.
 - Retention: votes/guesses/reveals kept for the season (they are the game

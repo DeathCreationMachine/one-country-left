@@ -7,7 +7,8 @@ moved to the Graveyard. A separate daily guess — "who goes tonight?" —
 builds a correct-guess streak. Last country standing wins the season.
 
 - Bundle ID: `com.abdulrahman.onecountryleft` · iOS 17+ · SwiftUI · iPhone + iPad
-- Free with ads (Appodeal), optional Pro / Season Pass / cosmetics, no account.
+- Free with ads (Appodeal), optional Pro / Season Pass / cosmetics.
+  Guest play by default; optional account (Apple / Google / email).
 - Design matched to the reference: near-black stage (`#0A0A12`), acid lime
   (`#C6F135`) primary actions, orange-red (`#FF5A26`) accents, pale
   lavender-white land with dark borders, heavy condensed type, pill chips,
@@ -39,9 +40,13 @@ Global voting runs on a Cloudflare Worker + D1 database in `backend/`
   server and stay secret until the reveal), online count from heartbeats,
   votes-today counter — all real, polled every 20s while the app is open
   plus pull-to-refresh.
-- Privacy: no account. The app sends an anonymous per-install device id;
-  the server stores only a salted hash of it, plus the voter's country
-  (from IP geolocation) for the live feed. Raw ids/IPs are never stored.
+- Privacy: guest by default. The app sends an anonymous per-install
+  device id; the server stores only a salted hash of it, plus the voter's
+  country (from IP geolocation) for the live feed. Raw ids/IPs are never
+  stored. An optional account (Sign in with Apple, Google, or
+  email+password) links that device identity to a user so picks/streak
+  survive reinstall; see `backend/README.md` § Accounts. Google needs
+  client IDs filled in (placeholders marked TODO) before it can sign in.
 - A zero-vote day eliminates nobody and the season extends a day.
 
 The app talks to `APIConfig.baseURL` in
