@@ -166,6 +166,7 @@ final class MonetizationManager: ObservableObject {
         switch skin.unlock {
         case .free: return true
         case .mapsPack: return hasMapsPack || isPro
+        case .badgesPack: return hasBadgesPack || isPro
         case .pro: return isPro
         case .seasonPass:
             return hasSeasonPass && eliminatedCount >= Self.seasonSkinMilestone
@@ -175,6 +176,7 @@ final class MonetizationManager: ObservableObject {
     func isUnlocked(badge: ProfileBadge, eliminatedCount: Int) -> Bool {
         switch badge.unlock {
         case .free: return true
+        case .mapsPack: return hasMapsPack || isPro
         case .badgesPack: return hasBadgesPack || isPro
         case .pro: return isPro
         case .seasonPass:
