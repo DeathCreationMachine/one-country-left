@@ -69,16 +69,16 @@ struct HomeView: View {
         .background(theme.bg)
         .safeAreaInset(edge: .bottom) {
             // Reserve banner height so ads never cover controls.
-            if !monetization.isPro {
+            if !monetization.adsRemoved {
                 Color.clear.frame(height: 50)
             }
         }
         .onAppear {
             NotificationManager.clearBadge()
-            ads.isPro = monetization.isPro
+            ads.isPro = monetization.adsRemoved
             ads.showBannerIfNeeded()
         }
-        .onChange(of: monetization.isPro) { _, isPro in
+        .onChange(of: monetization.adsRemoved) { _, isPro in
             ads.isPro = isPro
             if !isPro { ads.showBannerIfNeeded() }
         }
@@ -175,8 +175,8 @@ struct HomeView: View {
                                 Image(systemName: "bag")
                                 Text(monetization.isPro ? "Pro" : "Shop")
                                     .font(TypeStyle.body(13, weight: .bold))
-                                .lineLimit(1)
-                                .fixedSize()
+                                    .lineLimit(1)
+                                    .fixedSize()
                             }
                             .foregroundColor(theme.text)
                             .padding(.horizontal, 12)

@@ -15,6 +15,7 @@ struct ShopSheet: View {
             ScrollView {
                 VStack(spacing: 16) {
                     proCard
+                    removeAdsCard
                     seasonPassCard
                     cosmeticsCard
                     statsCard
@@ -82,6 +83,19 @@ struct ShopSheet: View {
             .foregroundColor(theme.orange)
             .disabled(!ads.rewardedReady)
             .opacity(ads.rewardedReady ? 1 : 0.4)
+        }
+    }
+
+    // MARK: - Remove Ads
+
+    private var removeAdsCard: some View {
+        SectionCard(theme: theme, title: "Remove Ads",
+                    subtitle: "One payment, no banner or interstitial ads forever. Rewarded ads stay optional.") {
+            if monetization.adsRemoved {
+                ownedRow("Ads removed")
+            } else {
+                buyRow(productID: ProductID.removeAds, title: "Remove Ads")
+            }
         }
     }
 

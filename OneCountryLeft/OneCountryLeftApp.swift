@@ -27,7 +27,7 @@ struct OneCountryLeftApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
                         NotificationManager.clearBadge()
-                        ads.isPro = monetization.isPro
+                        ads.isPro = monetization.adsRemoved
                         // ATT prompt, then Appodeal init (once).
                         ads.start()
                     }

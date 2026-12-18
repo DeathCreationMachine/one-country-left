@@ -14,9 +14,10 @@ enum ProductID {
     static let seasonPass1 = "com.abdulrahman.onecountryleft.seasonpass1"
     static let cosmeticsMaps = "com.abdulrahman.onecountryleft.cosmetics.maps"
     static let cosmeticsBadges = "com.abdulrahman.onecountryleft.cosmetics.badges"
+    static let removeAds = "com.abdulrahman.onecountryleft.removeads"
 
     static let all: [String] = [
-        proMonthly, proYearly, seasonPass1, cosmeticsMaps, cosmeticsBadges
+        proMonthly, proYearly, seasonPass1, cosmeticsMaps, cosmeticsBadges, removeAds
     ]
 
     /// Shown until App Store Connect products load (also the configured
@@ -26,7 +27,8 @@ enum ProductID {
         proYearly: "$19.99/year",
         seasonPass1: "$4.99",
         cosmeticsMaps: "$1.99",
-        cosmeticsBadges: "$0.99"
+        cosmeticsBadges: "$0.99",
+        removeAds: "$2.99"
     ]
 }
 
@@ -73,6 +75,9 @@ final class MonetizationManager: ObservableObject {
         purchasedIDs.contains(ProductID.proMonthly)
             || purchasedIDs.contains(ProductID.proYearly)
     }
+    var hasRemoveAds: Bool { purchasedIDs.contains(ProductID.removeAds) }
+    /// Banner + interstitial off: Pro or the one-time Remove Ads.
+    var adsRemoved: Bool { isPro || hasRemoveAds }
     var hasSeasonPass: Bool { purchasedIDs.contains(ProductID.seasonPass1) }
     var hasMapsPack: Bool { purchasedIDs.contains(ProductID.cosmeticsMaps) }
     var hasBadgesPack: Bool { purchasedIDs.contains(ProductID.cosmeticsBadges) }
