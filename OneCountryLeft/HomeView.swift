@@ -3,15 +3,25 @@ import Combine
 
 struct HomeView: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var monetization: MonetizationManager
+    @EnvironmentObject private var ads: AdsManager
     @State private var selected: Country?
     @State private var picker: PickerMode?
+    @State private var showShop = false
 
-    private var theme: Theme { Theme(dark: store.isDark) }
+    private var theme: Theme {
+        Theme(dark: store.isDark,
+              skin: monetization.effectiveSkin(
+                eliminatedCount: store.eliminatedIDs.count))
+    }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: 16) {
                 header
+                if CountryData.loadFailed {
+                    loadFailureCard
+                }
                 statsRow
                 guessCTA
                 mapCard
@@ -55,6 +65,21 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
         }
         .background(theme.bg)
+        .safeAreaInset(edge: .bottom) {
+            // Reserve banner height so ads never cover controls.
+            if !monetization.isPro {
+                Color.clear.frame(height: 50)
+            }
+        }
+        .onAppear {
+            NotificationManager.clearBadge()
+            ads.isPro = monetization.isPro
+            ads.showBannerIfNeeded()
+        }
+        .onChange(of: monetization.isPro) { _, isPro in
+            ads.isPro = isPro
+            if !isPro { ads.showBannerIfNeeded() }
+        }
         .refreshable { await store.refreshRemote() }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             store.tick()
@@ -74,10 +99,39 @@ struct HomeView: View {
             }
             .environmentObject(store)
         }
-        .sheet(isPresented: $store.showReveal) {
+        .sheet(isPresented: $store.showReveal, onDismiss: {
+            ads.maybeShowInterstitialAfterReveal()
+        }) {
             RevealSheet(theme: theme)
                 .environmentObject(store)
         }
+        .sheet(isPresented: $showShop) {
+            ShopSheet(theme: theme)
+                .environmentObject(store)
+                .environmentObject(monetization)
+                .environmentObject(ads)
+        }
+    }
+
+    private var loadFailureCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle")
+                .foregroundColor(theme.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Country data could not be loaded")
+                    .font(TypeStyle.body(14, weight: .bold))
+                    .foregroundColor(theme.text)
+                Text("The map data bundled with the app is missing or damaged. Reinstalling the app should fix it.")
+                    .font(TypeStyle.body(12.5))
+                    .foregroundColor(theme.muted)
+            }
+            Spacer()
+        }
+        .padding(16)
+        .background(theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+            .stroke(theme.orange, lineWidth: 1))
     }
 
     // MARK: - Header
@@ -89,13 +143,9 @@ struct HomeView: View {
                     Text("ONE COUNTRY")
                         .font(TypeStyle.display(40))
                         .foregroundColor(theme.text)
-                    HStack(spacing: 8) {
-                        Text("LEFT")
-                            .font(TypeStyle.display(40))
-                            .foregroundColor(theme.lime)
-                        Text("🌍")
-                            .font(.system(size: 30))
-                    }
+                    Text("LEFT")
+                        .font(TypeStyle.display(40))
+                        .foregroundColor(theme.lime)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 8) {
@@ -111,16 +161,33 @@ struct HomeView: View {
                     .clipShape(Capsule())
                     .overlay(Capsule().stroke(theme.border, lineWidth: 1))
 
-                    Button {
-                        store.isDark.toggle()
-                    } label: {
-                        Image(systemName: store.isDark ? "sun.max.fill" : "moon.fill")
+                    HStack(spacing: 8) {
+                        Button {
+                            showShop = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "bag")
+                                Text(monetization.isPro ? "Pro" : "Shop")
+                                    .font(TypeStyle.body(13, weight: .bold))
+                            }
+                            .foregroundColor(theme.text)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .background(theme.surface)
+                            .clipShape(Capsule())
+                            .overlay(Capsule().stroke(theme.border, lineWidth: 1))
+                        }
+                        Button {
+                            store.isDark.toggle()
+                        } label: {
+                            Image(systemName: store.isDark ? "sun.max" : "moon")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundColor(theme.text)
                             .padding(9)
                             .background(theme.surface)
                             .clipShape(Circle())
                             .overlay(Circle().stroke(theme.border, lineWidth: 1))
+                        }
                     }
                 }
             }
@@ -148,10 +215,10 @@ struct HomeView: View {
 
     private var statsRow: some View {
         HStack(spacing: 10) {
-            statCard(label: "DAY", value: "\(store.today)", color: theme.text)
-            statCard(label: "LEFT", value: "\(store.countriesLeft)", color: theme.text)
-            statCard(label: "VOTES TODAY", value: groupedNumber(store.votesToday), color: theme.text)
-            statCard(label: "REVEAL IN", value: store.countdownText, color: theme.orange)
+            statCard(label: "Day", value: "\(store.today)", color: theme.text)
+            statCard(label: "Left", value: "\(store.countriesLeft)", color: theme.text)
+            statCard(label: "Votes today", value: groupedNumber(store.votesToday), color: theme.text)
+            statCard(label: "Reveal in", value: store.countdownText, color: theme.orange)
         }
     }
 
@@ -169,8 +236,8 @@ struct HomeView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
         .background(theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous)
             .stroke(theme.border, lineWidth: 1))
     }
 
@@ -179,20 +246,20 @@ struct HomeView: View {
             if !store.seasonOver { picker = .guess }
         } label: {
             HStack(spacing: 10) {
-                Text("🎯").font(.system(size: 22))
+                Image(systemName: "target").font(.system(size: 22, weight: .semibold))
                 VStack(alignment: .leading, spacing: 1) {
                     if let winner = store.winner {
-                        Text("\(winner.flag) \(winner.name.uppercased()) WINS SEASON 1")
+                        Text("\(winner.flag) \(winner.name) wins Season 1")
                             .font(TypeStyle.display(21))
                     } else if let guess = store.country(store.myGuessID) {
-                        Text("YOU CALLED \(guess.flag) \(guess.name.uppercased())")
+                        Text("You called \(guess.flag) \(guess.name)")
                             .font(TypeStyle.display(21))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        Text("Tap to change tonight's guess · streak \(store.streak) 🔥")
+                        Text("Tap to change tonight's guess · streak \(store.streak)")
                             .font(TypeStyle.body(12.5, weight: .semibold))
                     } else {
-                        Text("GUESS WHO GOES TONIGHT")
+                        Text("Guess who goes tonight")
                             .font(TypeStyle.display(21))
                         Text("Call the elimination, build your streak")
                             .font(TypeStyle.body(12.5, weight: .semibold))
@@ -207,7 +274,7 @@ struct HomeView: View {
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(theme.lime)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -222,7 +289,7 @@ struct HomeView: View {
                 HStack {
                     HStack(spacing: 6) {
                         Circle().fill(theme.orange).frame(width: 7, height: 7)
-                        Text(store.source == .live ? "LIVE MAP · TAP A COUNTRY" : "MAP · TAP A COUNTRY")
+                        Text(store.source == .live ? "Live map · tap a country" : "Map · tap a country")
                             .font(TypeStyle.heading(11))
                             .foregroundColor(theme.text)
                     }
@@ -242,8 +309,8 @@ struct HomeView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
             .stroke(theme.border, lineWidth: 1))
         .animation(.easeInOut(duration: 0.2), value: selected?.id)
     }
@@ -261,11 +328,11 @@ struct HomeView: View {
                     .foregroundColor(theme.text)
                     .lineLimit(1)
                 if isOut, let day = store.eliminationDay(of: country) {
-                    Text("Voted out on Day \(day) 🪦")
+                    Text("Voted out on day \(day)")
                         .font(TypeStyle.body(12.5, weight: .semibold))
                         .foregroundColor(theme.orange)
                 } else if store.myVoteID == country.id {
-                    Text("Your vote today — secret until reveal 🤫")
+                    Text("Your vote today, secret until reveal")
                         .font(TypeStyle.body(12.5, weight: .semibold))
                         .foregroundColor(theme.muted)
                 } else {
@@ -280,7 +347,7 @@ struct HomeView: View {
                     Button {
                         store.vote(for: country)
                     } label: {
-                        Text(store.myVoteID == country.id ? "VOTED ✓" : "VOTE OUT")
+                        Text(store.myVoteID == country.id ? "Voted" : "Vote out")
                             .font(TypeStyle.heading(14))
                             .foregroundColor(.white)
                             .padding(.horizontal, 13)
@@ -291,7 +358,7 @@ struct HomeView: View {
                     Button {
                         store.guess(country)
                     } label: {
-                        Text(store.myGuessID == country.id ? "GUESSED ✓" : "GUESS IT")
+                        Text(store.myGuessID == country.id ? "Guessed" : "Guess it")
                             .font(TypeStyle.heading(14))
                             .foregroundColor(theme.limeText)
                             .padding(.horizontal, 13)
@@ -314,8 +381,8 @@ struct HomeView: View {
         }
         .padding(14)
         .background(theme.surface.opacity(0.97))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
             .stroke(theme.border, lineWidth: 1))
         .shadow(color: Color.black.opacity(0.25), radius: 14, y: 6)
     }
@@ -335,8 +402,8 @@ struct HomeView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .background(theme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous)
                     .stroke(theme.border, lineWidth: 1))
             }
             Button {
@@ -354,8 +421,8 @@ struct HomeView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .background(store.notificationsOn ? theme.lime : theme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous)
                     .stroke(theme.border, lineWidth: 1))
             }
         }
@@ -363,7 +430,7 @@ struct HomeView: View {
 
     private var footer: some View {
         VStack(spacing: 4) {
-            Text("SEASON 1 · REVEAL EVERY DAY AT 00:00 UTC")
+            Text("Season 1 · reveal every day at 00:00 UTC")
                 .font(TypeStyle.heading(12))
                 .foregroundColor(theme.muted)
             Text("Votes and guesses stay secret until the reveal. One country a day — until one country is left.")

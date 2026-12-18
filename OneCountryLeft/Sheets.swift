@@ -70,8 +70,8 @@ struct CountryPickerSheet: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
                     .background(theme.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous)
                         .stroke(theme.border, lineWidth: 1))
                 }
                 .padding(.horizontal, 16)
@@ -128,14 +128,14 @@ struct CountryPickerSheet: View {
                         .font(TypeStyle.body(15.5, weight: .semibold))
                         .foregroundColor(isOut ? theme.muted : theme.text)
                     if isOut, let day = store.eliminationDay(of: country) {
-                        Text("OUT ON DAY \(day)")
+                        Text("Out on day \(day)")
                             .font(TypeStyle.heading(10.5))
                             .foregroundColor(theme.orange)
                     }
                 }
                 Spacer()
                 if isCurrent {
-                    Text(mode == .guess ? "YOUR GUESS" : "YOUR VOTE")
+                    Text(mode == .guess ? "Your guess" : "Your vote")
                         .font(TypeStyle.heading(11))
                         .foregroundColor(theme.limeText)
                         .padding(.horizontal, 8)
@@ -167,11 +167,11 @@ struct RevealSheet: View {
                 if let reveal = store.yesterdayReveal,
                    let out = store.country(reveal.eliminatedID) {
                     VStack(spacing: 6) {
-                        Text("DAY \(reveal.day) REVEAL")
+                        Text("Day \(reveal.day) reveal")
                             .font(TypeStyle.heading(14))
                             .foregroundColor(theme.orange)
                         Text(out.flag).font(.system(size: 76))
-                        Text("\(out.name.uppercased()) IS OUT")
+                        Text("\(out.name) is out")
                             .font(TypeStyle.display(38))
                             .foregroundColor(theme.text)
                             .multilineTextAlignment(.center)
@@ -196,48 +196,48 @@ struct RevealSheet: View {
                     }
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("TOP 5 VOTED OUT")
+                        Text("Top 5 voted out")
                             .font(TypeStyle.heading(15))
                             .foregroundColor(theme.text)
                         VoteBars(theme: theme, reveal: reveal)
                     }
                     .padding(16)
                     .background(theme.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
                         .stroke(theme.border, lineWidth: 1))
 
                     ShareLink(item: store.revealShareText) {
                         HStack(spacing: 8) {
                             Image(systemName: "square.and.arrow.up")
-                            Text("SHARE THE REVEAL")
+                            Text("Share the reveal")
                                 .font(TypeStyle.heading(16))
                         }
                         .foregroundColor(theme.limeText)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
                         .background(theme.lime)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
                     }
 
                     Button {
                         store.markRevealSeen()
                     } label: {
-                        Text("MAKE TODAY'S PICKS")
+                        Text("Make today's picks")
                             .font(TypeStyle.heading(16))
                             .foregroundColor(theme.text)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 15)
                             .background(theme.surface2)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
                     }
                 } else if let reveal = store.yesterdayReveal {
                     VStack(spacing: 10) {
-                        Text("DAY \(reveal.day) REVEAL")
+                        Text("Day \(reveal.day) reveal")
                             .font(TypeStyle.heading(14))
                             .foregroundColor(theme.orange)
-                        Text("🌍").font(.system(size: 64))
-                        Text("NOBODY WENT OUT")
+                        Image(systemName: "globe").font(.system(size: 56, weight: .light)).foregroundColor(theme.muted)
+                        Text("Nobody went out")
                             .font(TypeStyle.display(34))
                             .foregroundColor(theme.text)
                             .multilineTextAlignment(.center)
@@ -248,13 +248,13 @@ struct RevealSheet: View {
                         Button {
                             store.markRevealSeen()
                         } label: {
-                            Text("MAKE TODAY'S PICKS")
+                            Text("Make today's picks")
                                 .font(TypeStyle.heading(16))
                                 .foregroundColor(theme.limeText)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 15)
                                 .background(theme.lime)
-                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
                         }
                         .padding(.top, 8)
                     }

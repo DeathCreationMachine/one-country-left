@@ -4,6 +4,11 @@ import UserNotifications
 enum NotificationManager {
     private static let identifier = "ocl.dailyReveal"
 
+    /// Clear the icon badge whenever the app becomes active.
+    static func clearBadge() {
+        UNUserNotificationCenter.current().setBadgeCount(0)
+    }
+
     /// Permission is only requested when the user taps the bell.
     static func setEnabled(_ enabled: Bool, completion: @escaping (Bool) -> Void) {
         let center = UNUserNotificationCenter.current()

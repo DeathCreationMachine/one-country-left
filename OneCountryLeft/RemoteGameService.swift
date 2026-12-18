@@ -55,7 +55,9 @@ struct RemoteElimination: Codable, Hashable {
 
 struct RemoteFeedItem: Codable, Hashable {
     let from: String // ISO code, or "??" if origin unknown
-    let target: String
+    /// Vote targets are secret until reveal; the backend omits this.
+    /// Optional so older cached payloads still decode.
+    let target: String?
     let at: String // ISO-8601
 }
 

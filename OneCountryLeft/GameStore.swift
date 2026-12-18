@@ -123,6 +123,9 @@ final class GameStore: ObservableObject {
     /// Score yesterday's guess once, the first time the app opens after a
     /// reveal. Missing a whole day breaks the streak.
     private func evaluateStoredGuess() {
+        // Never score against the simulated world: when live data is
+        // expected, wait for the real reveal (live or cached history).
+        guard source != .simulated else { return }
         let guessDay = defaults.integer(forKey: "ocl.guessDay")
         let evaluatedDay = defaults.integer(forKey: "ocl.guessEvaluatedDay")
         guard guessDay > 0, guessDay < today, evaluatedDay < guessDay else { return }
@@ -136,6 +139,8 @@ final class GameStore: ObservableObject {
         } else if guessID == eliminatedThatDay {
             streak = 1
             correctGuesses += 1
+        } else if streak > 0 && consumeFreeze() {
+            // Freeze saves the streak once; it adds no vote or guess.
         } else {
             streak = 0
         }
@@ -144,6 +149,13 @@ final class GameStore: ObservableObject {
         defaults.set(bestStreak, forKey: "ocl.bestStreak")
         defaults.set(correctGuesses, forKey: "ocl.correctGuesses")
         defaults.set(totalGuesses, forKey: "ocl.totalGuesses")
+    }
+
+    private func consumeFreeze() -> Bool {
+        let count = defaults.integer(forKey: "ocl.freeze.count")
+        guard count > 0 else { return false }
+        defaults.set(count - 1, forKey: "ocl.freeze.count")
+        return true
     }
 
     func vote(for country: Country) {
@@ -218,12 +230,9 @@ final class GameStore: ObservableObject {
         } catch {
             if source == .live {
                 source = .cached
-            } else if source == .simulated && !hasCachedState {
-                // No server, no cache: simulated world, honestly labelled.
-                // Score any stored guess against the simulated reveal now
-                // that we know the real one is not coming this launch.
-                evaluateStoredGuess()
             }
+            // No server, no cache: simulated world, honestly labelled.
+            // Stored guesses stay unscored until real history arrives.
         }
     }
 
@@ -238,11 +247,10 @@ final class GameStore: ObservableObject {
             FeedItem(
                 id: stableFeedID(item),
                 fromCountryID: item.from,
-                targetCountryID: item.target,
+                targetCountryID: item.target ?? "??",
                 date: ISO8601DateFormatter().date(from: item.at) ?? Date()
             )
         }
-        evaluateStoredGuess()
         // Server is authoritative for today's picks. A local pick the
         // server has not seen yet (POST failed earlier) is kept and
         // re-sent, so an offline vote is never silently lost.
@@ -271,6 +279,7 @@ final class GameStore: ObservableObject {
             myGuessID = nil
         }
         source = fromCache ? .cached : .live
+        evaluateStoredGuess()
         if yesterdayReveal != nil
             && defaults.integer(forKey: "ocl.revealSeenDay") < today {
             showReveal = true
@@ -279,12 +288,12 @@ final class GameStore: ObservableObject {
 
     private func stableFeedID(_ item: RemoteFeedItem) -> UUID {
         var bytes = [UInt8](repeating: 0, count: 16)
-        var hash = stableHash(item.at + item.from + item.target)
+        var hash = stableHash(item.at + item.from + (item.target ?? ""))
         for index in 0..<8 {
             bytes[index] = UInt8(hash & 0xFF)
             hash >>= 8
         }
-        var second = stableHash(item.target + item.at)
+        var second = stableHash((item.target ?? "") + item.at)
         for index in 8..<16 {
             bytes[index] = UInt8(second & 0xFF)
             second >>= 8
@@ -342,7 +351,7 @@ final class GameStore: ObservableObject {
         }
         var text = "Day \(reveal.day) reveal: \(out.flag) \(out.name) is OUT of One Country Left. "
         text += "\(countriesLeft) countries still standing. "
-        if streak > 0 { text += "My correct-guess streak: \(streak) 🔥 " }
+        if streak > 0 { text += "My correct-guess streak: \(streak). " }
         text += "Who goes tonight?"
         return text
     }

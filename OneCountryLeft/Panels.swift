@@ -20,7 +20,6 @@ struct SectionCard<Content: View>: View {
                 Text(title)
                     .font(TypeStyle.heading(19))
                     .foregroundColor(theme.text)
-                    .textCase(.uppercase)
                 if let subtitle = subtitle {
                     Text(subtitle)
                         .font(TypeStyle.body(12.5))
@@ -32,8 +31,8 @@ struct SectionCard<Content: View>: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
             .stroke(theme.border, lineWidth: 1))
     }
 }
@@ -61,13 +60,9 @@ struct VoteBars: View {
                                     .foregroundColor(theme.text)
                                     .lineLimit(1)
                                 if index == 0 {
-                                    Text("OUT")
-                                        .font(TypeStyle.heading(11))
-                                        .foregroundColor(.white)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(theme.orange)
-                                        .clipShape(Capsule())
+                                    Text("Out")
+                                        .font(TypeStyle.body(11, weight: .bold))
+                                        .foregroundColor(theme.orange)
                                 }
                                 Spacer()
                                 Text("\(groupedNumber(tally.votes)) · \(percent(tally.votes))%")
@@ -98,6 +93,7 @@ struct VoteBars: View {
 
 struct YourPicksPanel: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var monetization: MonetizationManager
     let theme: Theme
     let onPickVote: () -> Void
     let onPickGuess: () -> Void
@@ -106,22 +102,31 @@ struct YourPicksPanel: View {
         SectionCard(theme: theme, title: "Your picks today",
                     subtitle: "Secret until the 00:00 UTC reveal. Change them any time before then.") {
             pickRow(
-                label: "VOTING OUT",
+                label: "Voting out",
                 country: store.country(store.myVoteID),
                 emptyText: "No vote yet — tap a country on the map",
                 accent: theme.orange,
                 action: onPickVote)
             Divider().background(theme.border)
             pickRow(
-                label: "GUESSING GOES TONIGHT",
+                label: "Guessing goes tonight",
                 country: store.country(store.myGuessID),
                 emptyText: "No guess yet — call tonight's elimination",
                 accent: theme.lime,
                 action: onPickGuess)
             HStack(spacing: 8) {
-                statChip(icon: "flame.fill", text: "Streak \(store.streak)", color: theme.orange)
-                statChip(icon: "trophy.fill", text: "Best \(store.bestStreak)", color: theme.lime)
-                statChip(icon: "target", text: "\(store.correctGuesses)/\(store.totalGuesses) called", color: theme.muted)
+                statChip(icon: "flame", text: "Streak \(store.streak)")
+                statChip(icon: "trophy", text: "Best \(store.bestStreak)")
+                statChip(icon: "target", text: "\(store.correctGuesses)/\(store.totalGuesses) called")
+                let badge = monetization.effectiveBadge(
+                    eliminatedCount: store.eliminatedIDs.count)
+                if badge.id != ProfileBadge.none.id {
+                    statChip(icon: badge.symbol, text: badge.name)
+                }
+                if monetization.freezeCount > 0 {
+                    statChip(icon: "snowflake",
+                             text: "Freeze \(monetization.freezeCount)")
+                }
                 Spacer()
             }
         }
@@ -146,7 +151,7 @@ struct YourPicksPanel: View {
             }
             Spacer()
             Button(action: action) {
-                Text(country == nil ? "PICK" : "CHANGE")
+                Text(country == nil ? "Pick" : "Change")
                     .font(TypeStyle.heading(14))
                     .foregroundColor(accent == theme.lime ? theme.limeText : .white)
                     .padding(.horizontal, 14)
@@ -157,12 +162,12 @@ struct YourPicksPanel: View {
         }
     }
 
-    private func statChip(icon: String, text: String, color: Color) -> some View {
+    private func statChip(icon: String, text: String) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 11, weight: .bold))
-            Text(text).font(TypeStyle.body(12, weight: .bold))
+            Image(systemName: icon).font(.system(size: 11, weight: .semibold))
+            Text(text).font(TypeStyle.body(12, weight: .semibold))
         }
-        .foregroundColor(color)
+        .foregroundColor(theme.muted)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(theme.surface2)
@@ -176,30 +181,30 @@ struct LiveFeedPanel: View {
 
     var body: some View {
         SectionCard(theme: theme, title: "Live votes",
-                    subtitle: "Targets stay secret — this is just the noise of the world deciding.") {
+                    subtitle: "Who they voted for stays secret until the reveal.") {
+            if store.feed.isEmpty {
+                Text("No votes yet today. Be the first.")
+                    .font(TypeStyle.body(13.5))
+                    .foregroundColor(theme.muted)
+            }
             VStack(spacing: 0) {
                 ForEach(Array(store.feed.prefix(8).enumerated()), id: \.element.id) { index, item in
-                    if let target = store.country(item.targetCountryID) {
-                        let from = store.country(item.fromCountryID)
-                        HStack(spacing: 8) {
-                            Circle().fill(theme.orange).frame(width: 6, height: 6)
-                            Text(from.map { "\($0.flag) Someone from \($0.name) voted out" } ?? "🌍 Someone voted out")
-                                .font(TypeStyle.body(13.5))
-                                .foregroundColor(theme.muted)
-                                .lineLimit(1)
-                            Text("\(target.flag) \(target.name)")
-                                .font(TypeStyle.body(13.5, weight: .heavy))
-                                .foregroundColor(theme.orange)
-                                .lineLimit(1)
-                            Spacer()
-                            Text(agoText(item.date))
-                                .font(TypeStyle.mono(10.5, weight: .semibold))
-                                .foregroundColor(theme.muted)
-                        }
-                        .padding(.vertical, 7)
-                        if index < min(store.feed.count, 8) - 1 {
-                            Divider().background(theme.border)
-                        }
+                    let from = store.country(item.fromCountryID)
+                    HStack(spacing: 8) {
+                        Circle().fill(theme.orange).frame(width: 6, height: 6)
+                        Text(from.map { "\($0.flag) Someone from \($0.name) voted" }
+                             ?? "Someone voted")
+                            .font(TypeStyle.body(13.5))
+                            .foregroundColor(theme.muted)
+                            .lineLimit(1)
+                        Spacer()
+                        Text(agoText(item.date))
+                            .font(TypeStyle.mono(10.5, weight: .semibold))
+                            .foregroundColor(theme.muted)
+                    }
+                    .padding(.vertical, 8)
+                    if index < min(store.feed.count, 8) - 1 {
+                        Divider().background(theme.border)
                     }
                 }
             }
@@ -224,7 +229,7 @@ struct GraveyardPanel: View {
                         ? "Nobody is out yet. The first reveal lands at 00:00 UTC."
                         : "\(store.eliminatedIDs.count) out · \(store.countriesLeft) still standing") {
             if store.eliminatedIDs.isEmpty {
-                Text("🪦  All 196 countries are still on the map.")
+                Text("All 196 countries are still on the map.")
                     .font(TypeStyle.body(14, weight: .semibold))
                     .foregroundColor(theme.muted)
             } else {
@@ -241,14 +246,14 @@ struct GraveyardPanel: View {
                                         .font(TypeStyle.body(12, weight: .bold))
                                         .foregroundColor(theme.text)
                                         .lineLimit(1)
-                                    Text("DAY \(reveal.day) · OUT")
+                                    Text("Day \(reveal.day) · out")
                                         .font(TypeStyle.heading(10.5))
                                         .foregroundColor(theme.orange)
                                 }
                                 .padding(.vertical, 10)
                                 .frame(maxWidth: .infinity)
                                 .background(theme.surface2)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous))
                             }
                             .buttonStyle(.plain)
                         }
