@@ -1,0 +1,149 @@
+name: iOS TestFlight (manual)
+
+# Manual only: never runs on push, so no surprise builds.
+# Public repo = standard GitHub-hosted macOS runners are free.
+# Secrets required (repo or account-level Actions secrets):
+#   DIST_P12_B64  - fresh distribution cert (.p12, base64)
+#   DIST_P12_PASSWORD              - password for that .p12
+#   BUILD_PROVISION_PROFILE_BASE64 - this app's App Store profile (base64)
+#   ASC_KEY_P8        - App Store Connect API key (.p8, base64)
+#   ASC_KEY_ID            - API key ID
+#   ASC_ISSUER_ID         - API issuer ID
+#   KEYCHAIN_PASSWORD         - any random string for the temp keychain
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_to_testflight:
+        description: "Upload to TestFlight after building"
+        type: boolean
+        default: true
+
+env:
+  PROJECT: OneCountryLeft.xcodeproj
+  SCHEME: OneCountryLeft
+  BUNDLE_ID: com.abdulrahman.onecountryleft
+  APPLE_ID: "6847604536"
+  TEAM_ID: "3Q2CW6XXSL"
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install certificate and provisioning profile
+        env:
+          DIST_P12_B64: ${{ secrets.DIST_P12_B64 }}
+          DIST_P12_PASSWORD: ${{ secrets.DIST_P12_PASSWORD }}
+          PROFILES_TGZ_B64: ${{ secrets.PROFILES_TGZ_B64 }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          CERT_PATH=$RUNNER_TEMP/cert.p12
+          PROFILE_PATH=$RUNNER_TEMP/profile.mobileprovision
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          echo -n "$DIST_P12_B64" | base64 --decode -o $CERT_PATH
+          KEYCHAIN_PASSWORD=$(openssl rand -hex 16)
+          echo "KEYCHAIN_PASSWORD=$KEYCHAIN_PASSWORD" >> $GITHUB_ENV
+          mkdir -p $RUNNER_TEMP/profiles
+          # Fetch the current App Store profile from Apple so capability
+          # changes (e.g. Sign In with Apple) never need secret updates.
+          pip3 install --quiet --break-system-packages pyjwt cryptography
+          python3 - <<'PYEOF'
+          import base64, json, os, time, urllib.request
+          import jwt
+          key = os.environ["ASC_KEY_P8"]
+          try:
+              pem = base64.b64decode(key).decode()
+              if "BEGIN" not in pem: raise ValueError
+          except Exception:
+              pem = key
+          token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time())+900, "aud": "appstoreconnect-v1"},
+                             pem, algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/profiles?filter[profileType]=IOS_APP_STORE&limit=200",
+                                       headers={"Authorization": f"Bearer {token}"})
+          data = json.load(urllib.request.urlopen(req))
+          bundle = os.environ["BUNDLE_ID"]
+          matches = [d for d in data["data"] if d["attributes"].get("name","").lower().startswith(bundle.split(".")[-1])]
+          if not matches: raise SystemExit(f"No App Store profile found for {bundle}: {[d['attributes'].get('name') for d in data['data']]}")
+          prof = matches[0]["attributes"]
+          print("Using profile:", prof["name"], prof.get("profileState"))
+          out = os.path.join(os.environ["RUNNER_TEMP"], "profiles", bundle + ".mobileprovision")
+          open(out, "wb").write(base64.b64decode(prof["profileContent"]))
+          PYEOF
+          PROFILE_PATH=$RUNNER_TEMP/profiles/$BUNDLE_ID.mobileprovision
+          test -f "$PROFILE_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          security import $CERT_PATH -P "$DIST_P12_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
+          security list-keychain -d user -s $KEYCHAIN_PATH
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          UUID=$(security cms -D -i $PROFILE_PATH | plutil -extract UUID raw -)
+          cp $PROFILE_PATH ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          echo "PROFILE_UUID=$UUID" >> $GITHUB_ENV
+
+      - name: Set build number
+        run: |
+          # run_number grows per repo; +100 stays ahead of Codemagic builds (1-6)
+          NEXT=$((100 + GITHUB_RUN_NUMBER))
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*/CURRENT_PROJECT_VERSION = $NEXT/" $PROJECT/project.pbxproj
+          echo "Build number: $NEXT"
+
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -project $PROJECT \
+            -scheme $SCHEME \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath $RUNNER_TEMP/$SCHEME.xcarchive \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM=$TEAM_ID \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER=$PROFILE_UUID
+
+      - name: Export IPA
+        run: |
+          cat > $RUNNER_TEMP/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict>
+              <key>$BUNDLE_ID</key><string>$PROFILE_UUID</string>
+            </dict>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath $RUNNER_TEMP/$SCHEME.xcarchive \
+            -exportOptionsPlist $RUNNER_TEMP/ExportOptions.plist \
+            -exportPath $RUNNER_TEMP/export
+
+      - name: Upload to TestFlight
+        if: inputs.upload_to_testflight
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          mkdir -p ~/private_keys
+          if echo -n "$ASC_KEY_P8" | base64 --decode -o ~/private_keys/AuthKey_$ASC_KEY_ID.p8 2>/dev/null && grep -q "BEGIN" ~/private_keys/AuthKey_$ASC_KEY_ID.p8; then echo "ASC key decoded from base64"; else printf '%s' "$ASC_KEY_P8" > ~/private_keys/AuthKey_$ASC_KEY_ID.p8; fi
+          IPA=$(ls $RUNNER_TEMP/export/*.ipa | head -1)
+          xcrun altool --upload-app --type ios --file "$IPA" \
+            --apiKey $ASC_KEY_ID --apiIssuer $ASC_ISSUER_ID
+
+      - name: Clean up keychain
+        if: always()
+        run: security delete-keychain $RUNNER_TEMP/app-signing.keychain-db || true
