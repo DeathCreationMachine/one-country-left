@@ -22,6 +22,10 @@
 		AE8355B38E8066A449DB4077 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B3C3FED0B29BB47182D46810 /* Assets.xcassets */; };
 		62EFA897E9D7C0C50F4422BA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 68AA449C6C9DB946DB916E96 /* PrivacyInfo.xcprivacy */; };
 		E9605333F60286551A2535C6 /* countries.json in Resources */ = {isa = PBXBuildFile; fileRef = 48AC3F831F29492CFF9DB75C /* countries.json */; };
+		2FF0A5246C34D8142D7B7C22 /* Monetization.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE39EF382D5D9D1356E57B98 /* Monetization.swift */; };
+		C885AB533AC264E438C57E08 /* AdsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3F12A5BE54C2F359CBFE33 /* AdsManager.swift */; };
+		38E835BEFDAE4CEDC934E601 /* ShopViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E402C5CDF18D7C0986061D88 /* ShopViews.swift */; };
+		1DEF192D63E85ACFBFB4CB0A /* AppodealSDK in Frameworks */ = {isa = PBXBuildFile; productRef = B0BABAE82F6EA40ADC64330A /* AppodealSDK */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -42,6 +46,10 @@
 		48AC3F831F29492CFF9DB75C /* countries.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = countries.json; sourceTree = "<group>"; };
 		4F635A7A11E2BD74F8668424 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CBFEA38BAC4A1F7A99D4BE57 /* OneCountryLeft.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OneCountryLeft.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DE39EF382D5D9D1356E57B98 /* Monetization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Monetization.swift; sourceTree = "<group>"; };
+		5A3F12A5BE54C2F359CBFE33 /* AdsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdsManager.swift; sourceTree = "<group>"; };
+		E402C5CDF18D7C0986061D88 /* ShopViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopViews.swift; sourceTree = "<group>"; };
+		350787FFB507AFF4EC1D0D07 /* Products.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Products.storekit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -49,6 +57,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1DEF192D63E85ACFBFB4CB0A /* AppodealSDK in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,10 +87,14 @@
 				5F4322C965614CAA57E1CD97 /* Panels.swift */,
 				81216CFE6636BBD475786D0E /* Sheets.swift */,
 				91B7943E5C8CE68F811315BE /* HomeView.swift */,
+				E402C5CDF18D7C0986061D88 /* ShopViews.swift */,
+				5A3F12A5BE54C2F359CBFE33 /* AdsManager.swift */,
+				DE39EF382D5D9D1356E57B98 /* Monetization.swift */,
 				B3C3FED0B29BB47182D46810 /* Assets.xcassets */,
 				68AA449C6C9DB946DB916E96 /* PrivacyInfo.xcprivacy */,
 				48AC3F831F29492CFF9DB75C /* countries.json */,
 				4F635A7A11E2BD74F8668424 /* Info.plist */,
+				350787FFB507AFF4EC1D0D07 /* Products.storekit */,
 			);
 			path = OneCountryLeft;
 			sourceTree = "<group>";
@@ -110,6 +123,9 @@
 			dependencies = (
 			);
 			name = OneCountryLeft;
+			packageProductDependencies = (
+				B0BABAE82F6EA40ADC64330A /* AppodealSDK */,
+			);
 			productName = OneCountryLeft;
 			productReference = CBFEA38BAC4A1F7A99D4BE57 /* OneCountryLeft.app */;
 			productType = "com.apple.product-type.application";
@@ -138,6 +154,9 @@
 				Base,
 			);
 			mainGroup = F50A2163C1BFA1A9C336384A;
+			packageReferences = (
+				BA52C8D98CD77C8BCE6C23E3 /* XCRemoteSwiftPackageReference "Appodeal-Swift-Package" */,
+			);
 			productRefGroup = 9CF53723BD948400CA6F9018 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -164,6 +183,9 @@
 				EC81C3BE6117909199B4165B /* Panels.swift in Sources */,
 				87F1CF29C36D02D143936F08 /* Sheets.swift in Sources */,
 				8BA0656E64067BAB51C4C6BA /* HomeView.swift in Sources */,
+				38E835BEFDAE4CEDC934E601 /* ShopViews.swift in Sources */,
+				C885AB533AC264E438C57E08 /* AdsManager.swift in Sources */,
+				2FF0A5246C34D8142D7B7C22 /* Monetization.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -181,6 +203,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+
+/* Begin XCRemoteSwiftPackageReference section */
+		BA52C8D98CD77C8BCE6C23E3 /* XCRemoteSwiftPackageReference "Appodeal-Swift-Package" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/appodeal/Appodeal-Swift-Package.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.4.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B0BABAE82F6EA40ADC64330A /* AppodealSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BA52C8D98CD77C8BCE6C23E3 /* XCRemoteSwiftPackageReference "Appodeal-Swift-Package" */;
+			productName = AppodealSDK;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
 		C1A35A426820987AC89B0630 /* Debug */ = {
@@ -242,6 +284,7 @@
 				INFOPLIST_FILE = OneCountryLeft/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				OTHER_LDFLAGS = "$(inherited) -ObjC";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.abdulrahman.onecountryleft;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -264,6 +307,7 @@
 				INFOPLIST_FILE = OneCountryLeft/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				OTHER_LDFLAGS = "$(inherited) -ObjC";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.abdulrahman.onecountryleft;
 				PRODUCT_NAME = "$(TARGET_NAME)";
