@@ -83,10 +83,28 @@ final class GameStore: ObservableObject {
     }
 
     var nextRevealDate: Date {
-        if source != .simulated, let remoteRevealAt = remoteRevealAt {
+        // Trust the server only while its reveal is still ahead. A stale
+        // or unparseable revealAt must never pin the countdown at zero:
+        // reveals happen at 00:00 UTC, so fall back to the next UTC
+        // midnight computed from the device clock.
+        if source != .simulated, let remoteRevealAt = remoteRevealAt,
+           remoteRevealAt > now {
             return remoteRevealAt
         }
-        return service.seasonStart.addingTimeInterval(Double(today) * 86400)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let startOfTodayUTC = calendar.startOfDay(for: now)
+        return startOfTodayUTC.addingTimeInterval(86400)
+    }
+
+    /// Backend timestamps carry fractional seconds
+    /// ("2026-12-19T00:00:00.000Z"), which the default ISO8601
+    /// formatter rejects — that nil was the stuck 00:00:00 countdown.
+    static func parseISO8601(_ value: String) -> Date? {
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = fractional.date(from: value) { return date }
+        return ISO8601DateFormatter().date(from: value)
     }
 
     var countdownText: String {
@@ -242,13 +260,13 @@ final class GameStore: ObservableObject {
         graveyard = state.history.map { $0.asRevealResult }
         votesToday = state.votesToday
         onlineCount = state.onlineNow
-        remoteRevealAt = ISO8601DateFormatter().date(from: state.revealAt)
+        remoteRevealAt = Self.parseISO8601(state.revealAt)
         feed = state.feed.map { item in
             FeedItem(
                 id: stableFeedID(item),
                 fromCountryID: item.from,
                 targetCountryID: item.target ?? "??",
-                date: ISO8601DateFormatter().date(from: item.at) ?? Date()
+                date: Self.parseISO8601(item.at) ?? Date()
             )
         }
         // Server is authoritative for today's picks. A local pick the

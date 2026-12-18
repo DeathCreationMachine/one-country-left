@@ -17,6 +17,10 @@ final class AdsManager: NSObject, ObservableObject {
 
     @Published private(set) var isStarted = false
     @Published private(set) var isInitialized = false
+    /// Published (not computed) so SwiftUI re-renders the "Watch ad"
+    /// buttons when a rewarded ad finishes loading.
+    @Published private(set) var rewardedReady = false
+    private var readinessTimer: Timer?
     @Published var isPro = false {
         didSet { if isPro { hideBanner() } }
     }
@@ -40,12 +44,40 @@ final class AdsManager: NSObject, ObservableObject {
     private func initializeSDK() {
         #if canImport(Appodeal)
         Appodeal.setRewardedVideoDelegate(self)
+        Appodeal.setInitializationDelegate(self)
+        // Test mode is deliberately NOT enabled: release/TestFlight
+        // builds request real ads. To verify fill, watch for the
+        // banner on Home and "Watch ad" becoming enabled in Shop;
+        // Appodeal dashboard impressions confirm delivery.
         Appodeal.initialize(
             withApiKey: Self.appKey,
             types: [.banner, .interstitial, .rewardedVideo])
-        #endif
+        #else
         isInitialized = true
-        showBannerIfNeeded()
+        #endif
+        startReadinessPolling()
+    }
+
+    /// Poll readiness so banner retries after init completes and the
+    /// rewarded buttons light up when an ad loads. Also a fallback if
+    /// the initialization delegate never fires.
+    private func startReadinessPolling() {
+        readinessTimer?.invalidate()
+        var elapsed = 0
+        readinessTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                elapsed += 3
+                if !self.isInitialized && elapsed >= 12 {
+                    self.isInitialized = true
+                }
+                #if canImport(Appodeal)
+                self.rewardedReady = self.isInitialized
+                    && Appodeal.isReadyForShow(with: .rewardedVideo)
+                #endif
+                self.showBannerIfNeeded()
+            }
+        }
     }
 
     private var rootViewController: UIViewController? {
@@ -96,14 +128,6 @@ final class AdsManager: NSObject, ObservableObject {
 
     // MARK: - Rewarded (opt-in only)
 
-    var rewardedReady: Bool {
-        #if canImport(Appodeal)
-        return isInitialized && Appodeal.isReadyForShow(with: .rewardedVideo)
-        #else
-        return false
-        #endif
-    }
-
     func showRewarded(onEarned: @escaping () -> Void) {
         guard rewardedReady, let root = rootViewController else { return }
         onRewardEarned = onEarned
@@ -114,6 +138,15 @@ final class AdsManager: NSObject, ObservableObject {
 }
 
 #if canImport(Appodeal)
+extension AdsManager: AppodealInitializationDelegate {
+    nonisolated func appodealSDKDidInitialize() {
+        Task { @MainActor in
+            isInitialized = true
+            showBannerIfNeeded()
+        }
+    }
+}
+
 extension AdsManager: AppodealRewardedVideoDelegate {
     nonisolated func rewardedVideoDidFinish(_ rewardAmount: Float, name rewardName: String?) {
         Task { @MainActor in
