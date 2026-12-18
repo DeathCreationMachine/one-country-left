@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleRequest } from "../src/index.js";
+import { generateKeyPairSync, createSign } from "node:crypto";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SCHEMA = readFileSync(join(here, "..", "migrations", "schema.sql"), "utf8");
@@ -44,6 +45,7 @@ function makeEnv() {
     DEVICE_SALT: "test-salt",
     ALLOW_TEST_CLOCK: "1",
     IP_DEVICE_CAP: "20",
+    GOOGLE_CLIENT_IDS: "test-ios-client,test-web-client",
   };
 }
 
@@ -53,13 +55,14 @@ function device() {
   return `00000000-0000-4000-8000-${String(uuidCounter).padStart(12, "0")}`;
 }
 
-async function call(env, method, path, { body, now = T0, ip = "203.0.113.1", cfCountry } = {}) {
+async function call(env, method, path, { body, now = T0, ip = "203.0.113.1", cfCountry, token } = {}) {
   const req = new Request("https://api.test" + path, {
     method,
     headers: {
       "content-type": "application/json",
       "x-test-now": String(now),
       "cf-connecting-ip": ip,
+      ...(token ? { authorization: "Bearer " + token } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -261,4 +264,228 @@ test("multi-day catch-up: missed days reveal in order, one elimination each", as
     ["GB", null, null]
   );
   assert.equal(state.json.countriesLeft, 195);
+});
+
+
+// ------------------------------------------------------------- accounts ---
+
+function makeJwtSigner(kid) {
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const jwk = publicKey.export({ format: "jwk" });
+  jwk.kid = kid;
+  jwk.alg = "RS256";
+  jwk.use = "sig";
+  const b64 = (obj) =>
+    Buffer.from(JSON.stringify(obj)).toString("base64url");
+  return {
+    jwk,
+    sign(claims) {
+      const input = b64({ alg: "RS256", kid, typ: "JWT" }) + "." + b64(claims);
+      const signature = createSign("RSA-SHA256").update(input).sign(privateKey);
+      return input + "." + signature.toString("base64url");
+    },
+  };
+}
+
+function stubJwks(map) {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const keys = map[String(url)];
+    if (!keys) throw new Error("unexpected fetch " + url);
+    return new Response(JSON.stringify({ keys }), {
+      headers: { "content-type": "application/json" },
+    });
+  };
+  return () => { globalThis.fetch = original; };
+}
+
+test("email account: register, login, me, link device, guest still works", async () => {
+  const env = makeEnv();
+  const dev = device();
+  const ip = "198.51.100.90";
+
+  // Guest vote first: no account needed, unchanged.
+  let r = await call(env, "POST", "/vote", { body: { device: dev, country: "US" }, ip });
+  assert.equal(r.status, 200);
+
+  r = await call(env, "POST", "/auth/email/register", {
+    body: { email: "Player@Example.com", password: "correct horse", device: dev }, ip,
+  });
+  assert.equal(r.status, 200);
+  assert.ok(r.json.token.length >= 32);
+  assert.equal(r.json.user.email, "player@example.com");
+  assert.deepEqual(r.json.user.providers, ["email"]);
+  assert.equal(r.json.user.linkedDevices, 1, "device linked on register");
+  const token = r.json.token;
+
+  // Password stored only as PBKDF2 hash + salt; session only as hash.
+  const userRow = env.DB.db.prepare("SELECT * FROM users").get();
+  assert.ok(!JSON.stringify(userRow).includes("correct horse"));
+  assert.ok(userRow.password_salt && userRow.password_iterations >= 100000);
+  const sessionRow = env.DB.db.prepare("SELECT * FROM sessions").get();
+  assert.match(sessionRow.token_hash, /^[0-9a-f]{64}$/);
+  assert.notEqual(sessionRow.token_hash, token);
+
+  // Duplicate email + weak password + wrong password.
+  r = await call(env, "POST", "/auth/email/register", {
+    body: { email: "player@example.com", password: "another password" }, ip,
+  });
+  assert.equal(r.status, 409);
+  r = await call(env, "POST", "/auth/email/register", {
+    body: { email: "new@example.com", password: "short" }, ip,
+  });
+  assert.equal(r.status, 400);
+  r = await call(env, "POST", "/auth/email/login", {
+    body: { email: "player@example.com", password: "wrong password" }, ip,
+  });
+  assert.equal(r.status, 401);
+  r = await call(env, "POST", "/auth/email/login", {
+    body: { email: "nobody@example.com", password: "whatever123" }, ip,
+  });
+  assert.equal(r.status, 401);
+
+  r = await call(env, "POST", "/auth/email/login", {
+    body: { email: "player@example.com", password: "correct horse" }, ip,
+  });
+  assert.equal(r.status, 200);
+
+  r = await call(env, "GET", "/auth/me", { token, ip });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.user.email, "player@example.com");
+  r = await call(env, "GET", "/auth/me", { ip });
+  assert.equal(r.status, 401);
+
+  // Link a second device (new phone), then logout kills the session.
+  const dev2 = device();
+  r = await call(env, "POST", "/auth/link-device", { body: { device: dev2 }, token, ip });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.user.linkedDevices, 2);
+  r = await call(env, "POST", "/auth/logout", { body: {}, token, ip });
+  assert.equal(r.status, 200);
+  r = await call(env, "GET", "/auth/me", { token, ip });
+  assert.equal(r.status, 401);
+});
+
+test("apple + google sign-in verify JWTs, reject bad audience", async () => {
+  const env = makeEnv();
+  const apple = makeJwtSigner("apple-test-kid");
+  const google = makeJwtSigner("google-test-kid");
+  const restore = stubJwks({
+    "https://appleid.apple.com/auth/keys": [apple.jwk],
+    "https://www.googleapis.com/oauth2/v3/certs": [google.jwk],
+  });
+  const ip = "198.51.100.91";
+  const exp = Math.floor(T0 / 1000) + 600;
+  try {
+    const dev = device();
+    const appleToken = apple.sign({
+      iss: "https://appleid.apple.com",
+      aud: "com.abdulrahman.onecountryleft",
+      sub: "apple-subject-1",
+      email: "relay@privaterelay.appleid.com",
+      email_verified: "true",
+      exp,
+    });
+    let r = await call(env, "POST", "/auth/apple", {
+      body: { identityToken: appleToken, device: dev, displayName: "Abdul" }, ip,
+    });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json.user.providers, ["apple"]);
+    assert.equal(r.json.user.displayName, "Abdul");
+    assert.equal(r.json.user.linkedDevices, 1);
+    const appleUserId = r.json.user.id;
+
+    // Signing in again returns the same account, not a duplicate.
+    r = await call(env, "POST", "/auth/apple", {
+      body: { identityToken: appleToken, device: dev }, ip,
+    });
+    assert.equal(r.json.user.id, appleUserId);
+
+    // Wrong audience is rejected.
+    const badAud = apple.sign({
+      iss: "https://appleid.apple.com", aud: "com.other.app",
+      sub: "apple-subject-1", exp,
+    });
+    r = await call(env, "POST", "/auth/apple", { body: { identityToken: badAud }, ip });
+    assert.equal(r.status, 401);
+
+    // Expired token is rejected.
+    const expired = apple.sign({
+      iss: "https://appleid.apple.com",
+      aud: "com.abdulrahman.onecountryleft", sub: "x", exp: exp - 7200,
+    });
+    r = await call(env, "POST", "/auth/apple", { body: { identityToken: expired }, ip });
+    assert.equal(r.status, 401);
+
+    const googleToken = google.sign({
+      iss: "https://accounts.google.com",
+      aud: "test-ios-client",
+      sub: "google-subject-1",
+      email: "player@gmail.com",
+      email_verified: true,
+      name: "Player One",
+      exp,
+    });
+    r = await call(env, "POST", "/auth/google", {
+      body: { idToken: googleToken, device: device() }, ip,
+    });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json.user.providers, ["google"]);
+    assert.equal(r.json.user.displayName, "Player One");
+  } finally {
+    restore();
+  }
+});
+
+test("google returns 503 until client IDs are configured", async () => {
+  const env = makeEnv();
+  env.GOOGLE_CLIENT_IDS = "TODO_FILL_GOOGLE_IOS_CLIENT_ID";
+  const r = await call(env, "POST", "/auth/google", {
+    body: { idToken: "x.y.z" }, ip: "198.51.100.92",
+  });
+  assert.equal(r.status, 503);
+  assert.equal(r.json.error, "google_not_configured");
+});
+
+test("session on a vote links the device; delete account removes data", async () => {
+  const env = makeEnv();
+  const ip = "198.51.100.93";
+  let r = await call(env, "POST", "/auth/email/register", {
+    body: { email: "bye@example.com", password: "delete me please" }, ip,
+  });
+  const token = r.json.token;
+  assert.equal(r.json.user.linkedDevices, 0);
+
+  const dev = device();
+  r = await call(env, "POST", "/vote", { body: { device: dev, country: "FR" }, token, ip });
+  assert.equal(r.status, 200);
+  r = await call(env, "GET", "/auth/me", { token, ip });
+  assert.equal(r.json.user.linkedDevices, 1, "vote with session links device");
+
+  r = await call(env, "DELETE", "/auth/me", { token, ip });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.deleted, true);
+  r = await call(env, "GET", "/auth/me", { token, ip });
+  assert.equal(r.status, 401);
+  assert.equal(env.DB.db.prepare("SELECT COUNT(*) AS n FROM users").get().n, 0);
+  assert.equal(env.DB.db.prepare("SELECT COUNT(*) AS n FROM votes").get().n, 0);
+
+  // The email is free to register again after deletion.
+  r = await call(env, "POST", "/auth/email/register", {
+    body: { email: "bye@example.com", password: "delete me please" }, ip,
+  });
+  assert.equal(r.status, 200);
+});
+
+test("auth endpoints are rate limited", async () => {
+  const env = makeEnv();
+  const ip = "198.51.100.94";
+  let last;
+  for (let i = 0; i < 16; i++) {
+    last = await call(env, "POST", "/auth/email/login", {
+      body: { email: "x@example.com", password: "whatever123" }, ip,
+    });
+  }
+  assert.equal(last.status, 429);
+  assert.equal(last.json.error, "rate_limited");
 });
