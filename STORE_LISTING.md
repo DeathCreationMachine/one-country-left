@@ -3,7 +3,7 @@
 - **Name:** One Country Left (fallbacks: Last Country Left, Vote the World Out)
 - **Subtitle:** One country voted out daily
 - **Category:** Entertainment (secondary: Games — Trivia)
-- **Age rating:** 4+
+- **Age rating:** re-answer questionnaire (ads present)
 - **Price:** Free
 
 ## Description
@@ -43,7 +43,9 @@ world map,countries,voting game,daily game,elimination,guess,geography,streak
 
 ## Review notes draft
 
-No account is required and no data leaves the device in this version:
-votes, guesses and streaks are stored locally, and the season is generated
-on-device. Notifications are opt-in via the bell button and are local
-reminders for the daily reveal time.
+No account is required. Voting runs on our server with an anonymous
+per-install device ID (stored hashed) and country-level location for the
+live feed; vote targets stay secret until the daily reveal. The free
+version shows Appodeal ads (ATT prompt on first launch); Pro, Season
+Pass and cosmetics are optional purchases and give no gameplay
+advantage. Notifications are opt-in local reminders.

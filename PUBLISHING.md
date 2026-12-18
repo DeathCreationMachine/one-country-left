@@ -30,12 +30,16 @@ fallbacks in order: **Last Country Left**, then **Vote the World Out**
 
 ## Privacy / App Store labels (backend version)
 
-- Collected, **not linked to identity**, not used for tracking:
-  **Device ID** (anonymous per-install UUID, stored server-side only as a
-  salted hash) for app functionality (one vote/guess per day, presence);
-  **coarse location — country only** (derived from IP by Cloudflare,
-  shown in the live feed) for app functionality. No account, no name, no
-  email, no analytics, no ads (yet), no third-party SDKs.
+- **Device ID** (anonymous per-install UUID, stored server-side only as a
+  salted hash), not linked, not tracking, app functionality.
+- **Coarse location — country only** (from IP), app functionality + ads.
+- **Advertising data / device ID (IDFA) / product interaction** via
+  Appodeal and mediated networks, used for tracking (third-party
+  advertising + analytics) after ATT consent.
+- **Purchase history**, app functionality (entitlements).
+  No account, name or email. PrivacyInfo.xcprivacy declares the above;
+  refresh SKAdNetworkItems + tracking domains from Appodeal's current
+  privacy docs at submission.
 - Retention: votes/guesses/reveals kept for the season (they are the game
   record); feed rows pruned after 7 days; heartbeats after 1 day.
 - Update PRIVACY.md hosting + App Store privacy answers to match before
@@ -56,5 +60,10 @@ fallbacks in order: **Last Country Left**, then **Vote the World Out**
   is a manual backend operation for now.
 - Host PRIVACY.md + a support URL; capture screenshots from a device
   build; final icon check.
-- No ads, no in-app purchases in v1. Monetization (ads + Pro) is planned
-  after the backend is live and needs its own review/privacy pass.
+- Ads (Appodeal) + IAPs are in: create the 5 products in App Store
+  Connect with the IDs/prices in README, add review screenshots, and
+  confirm the Appodeal app key + mediated-network adapter packages
+  (core SDK alone may not fill; use Appodeal's Configure Mediated
+  Networks generator for the adapter SPM list) before submitting.
+- Age rating: ads + unrestricted web content in ad creatives may push
+  the rating above 4+; answer the questionnaire honestly.

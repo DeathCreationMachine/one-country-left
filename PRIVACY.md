@@ -18,12 +18,24 @@ server:
   linked to your identity and is not used for tracking or advertising.
 - **Your country** — derived from your IP address by our hosting provider
   (Cloudflare) at country level only, e.g. "someone from Saudi Arabia
-  voted out France" in the live feed. We do not store your IP address or
-  any more precise location.
+  voted" in the live feed. Who anyone voted for is never shown before the
+  daily reveal. We do not store your IP address or any more precise
+  location.
 - **Your votes and guesses**, tied to the hashed device identifier above.
 
-We do not collect analytics, advertising identifiers, contacts, photos or
-any other personal data. The app contains no third-party SDKs.
+## Advertising and purchases
+
+The free version shows ads through Appodeal and its mediated ad
+networks. With your permission (Apple's tracking prompt), those partners
+may use your advertising identifier (IDFA), coarse location, and ad
+interaction data to show and measure ads. Declining the prompt still
+lets you play; ads become less personalised. Pro removes banner and
+interstitial ads.
+
+Purchases (Pro subscription, Season Pass, cosmetics) are processed by
+Apple. We receive only whether you own each product, never your payment
+details. Nothing sold affects voting: one vote and one guess per day
+for everyone.
 
 ## How long we keep it
 
@@ -47,9 +59,8 @@ involved. You can turn this off in the app or in iOS Settings.
 
 ## Changes
 
-If a future version changes what is collected (for example adding
-advertising or a subscription), this policy and the App Store privacy
-labels will be updated before that version is released.
+If a future version changes what is collected, this policy and the App
+Store privacy labels will be updated before that version is released.
 
 ## Contact
 
