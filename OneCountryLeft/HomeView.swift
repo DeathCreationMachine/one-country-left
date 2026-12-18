@@ -175,6 +175,8 @@ struct HomeView: View {
                                 Image(systemName: "bag")
                                 Text(monetization.isPro ? "Pro" : "Shop")
                                     .font(TypeStyle.body(13, weight: .bold))
+                                .lineLimit(1)
+                                .fixedSize()
                             }
                             .foregroundColor(theme.text)
                             .padding(.horizontal, 12)
