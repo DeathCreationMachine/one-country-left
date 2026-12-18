@@ -149,6 +149,11 @@ final class RemoteGameService {
         var request = URLRequest(url: try url(path))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Optional account: when signed in, the server links this device
+        // to the account. Guests send no header and play exactly as before.
+        if let token = KeychainStore.load() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
         request.httpBody = try JSONEncoder().encode(body)
         let (data, response) = try await session.data(for: request)
         try check(response)

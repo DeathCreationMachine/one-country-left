@@ -5,9 +5,11 @@ struct HomeView: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var monetization: MonetizationManager
     @EnvironmentObject private var ads: AdsManager
+    @EnvironmentObject private var auth: AuthManager
     @State private var selected: Country?
     @State private var picker: PickerMode?
     @State private var showShop = false
+    @State private var showAccount = false
 
     private var theme: Theme {
         Theme(dark: store.isDark,
@@ -111,6 +113,10 @@ struct HomeView: View {
                 .environmentObject(monetization)
                 .environmentObject(ads)
         }
+        .sheet(isPresented: $showAccount) {
+            AccountSheet(theme: theme)
+                .environmentObject(auth)
+        }
     }
 
     private var loadFailureCard: some View {
@@ -177,6 +183,20 @@ struct HomeView: View {
                             .clipShape(Capsule())
                             .overlay(Capsule().stroke(theme.border, lineWidth: 1))
                         }
+                        Button {
+                            showAccount = true
+                        } label: {
+                            Image(systemName: auth.isSignedIn
+                                  ? "person.crop.circle.fill"
+                                  : "person.crop.circle")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(auth.isSignedIn ? theme.lime : theme.text)
+                            .padding(9)
+                            .background(theme.surface)
+                            .clipShape(Circle())
+                            .overlay(Circle().stroke(theme.border, lineWidth: 1))
+                        }
+                        .accessibilityLabel(auth.isSignedIn ? "Account" : "Sign in")
                         Button {
                             store.isDark.toggle()
                         } label: {

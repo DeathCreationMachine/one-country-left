@@ -53,6 +53,22 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>GIDClientID</key>
+	<string>599140635102-s9ej36rsdjtmqqkfshl5sci7egr9d1jr.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>Google Sign-In</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- com.googleusercontent.apps.599140635102-s9ej36rsdjtmqqkfshl5sci7egr9d1jr: reversed iOS client ID, e.g. com.googleusercontent.apps.1234567890-abcdef -->
+				<string>com.googleusercontent.apps.599140635102-s9ej36rsdjtmqqkfshl5sci7egr9d1jr</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Your advertising identifier is used to show more relevant ads and measure ad performance. You can decline and still play.</string>
 	<key>NSAppTransportSecurity</key>
