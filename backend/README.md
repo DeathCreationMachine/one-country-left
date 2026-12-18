@@ -48,7 +48,7 @@ so browsers can't read responses cross-origin.
 eliminated:[{day,country}], votesToday, onlineNow` (heartbeats in the
 last 120s), `revealAt` (ISO, next 00:00 UTC), `yesterday` (reveal or
 null), `history` (all reveals), `myVote, myGuess`,
-`feed` (latest 30 `{from, target, at}`), `votingOpen, winner`.
+`feed` (latest 30 `{from, at}` — targets are secret until reveal and never sent), `votingOpen, winner`.
 A reveal is `{day, eliminated|null, topFive:[{country,votes}],
 totalVotes, guessCorrectPercent}`.
 
