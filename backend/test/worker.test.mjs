@@ -118,8 +118,8 @@ test("vote/guess flow, change of vote, reveal with tie-break + guess %", async (
   assert.equal(state.json.myVote, "US");
   assert.equal(state.json.myGuess, "US");
   assert.equal(state.json.feed[0].from, "SA");
-  assert.equal(state.json.feed[0].target, "US");
-  assert.ok(state.json.feed.some((f) => f.from === "FR" && f.target === "FR"));
+  // Vote targets are secret until reveal: never sent in the feed.
+  assert.ok(state.json.feed.every((f) => !("target" in f)));
 
   // Raw device id / IP must never be stored — only 64-char hashes.
   const rows = env.DB.db.prepare("SELECT device_hash, ip_hash FROM votes").all();
