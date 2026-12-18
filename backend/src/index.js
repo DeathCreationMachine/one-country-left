@@ -276,9 +276,9 @@ async function handleState(request, env, now) {
     history,
     myVote,
     myGuess,
+    // Vote targets stay secret until the reveal: never send them.
     feed: feedRows.map((r) => ({
       from: r.from_country,
-      target: r.target_country,
       at: new Date(r.created_at).toISOString(),
     })),
     votingOpen: countriesLeft > 1,
