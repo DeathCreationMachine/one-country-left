@@ -30,6 +30,9 @@
 		C4A019F9E263333EDAE014D6 /* AppodealAppLovinAdapter in Frameworks */ = {isa = PBXBuildFile; productRef = 606265F8A021264925ADBCC8 /* AppodealAppLovinAdapter */; };
 		A9297A6FE5EA35F0E08BDF52 /* AppodealUnityAdapter in Frameworks */ = {isa = PBXBuildFile; productRef = 0CCA1731605F5FEEB8BAA621 /* AppodealUnityAdapter */; };
 		D8893E5D3E642FFE22D466CD /* AppodealInMobiAdapter in Frameworks */ = {isa = PBXBuildFile; productRef = 6C5D7A1A3892406CF1922C9D /* AppodealInMobiAdapter */; };
+		8169C06755BF2491169BFBEA /* AuthManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6F8B770B2CBD66BA38171C /* AuthManager.swift */; };
+		509814DE9A89B90A4C8DFB4F /* AccountViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E013005225AB02B04051BC1 /* AccountViews.swift */; };
+		4C8B630EBD52E37A241F4E7E /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 33F520CBEF46D3745A25676D /* GoogleSignIn */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -54,6 +57,9 @@
 		5A3F12A5BE54C2F359CBFE33 /* AdsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdsManager.swift; sourceTree = "<group>"; };
 		E402C5CDF18D7C0986061D88 /* ShopViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopViews.swift; sourceTree = "<group>"; };
 		350787FFB507AFF4EC1D0D07 /* Products.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Products.storekit; sourceTree = "<group>"; };
+		DC6F8B770B2CBD66BA38171C /* AuthManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthManager.swift; sourceTree = "<group>"; };
+		0E013005225AB02B04051BC1 /* AccountViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountViews.swift; sourceTree = "<group>"; };
+		1C508742F50073D60C25ED21 /* OneCountryLeft.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OneCountryLeft.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,6 +72,7 @@
 				D8893E5D3E642FFE22D466CD /* AppodealInMobiAdapter in Frameworks */,
 				A9297A6FE5EA35F0E08BDF52 /* AppodealUnityAdapter in Frameworks */,
 				C4A019F9E263333EDAE014D6 /* AppodealAppLovinAdapter in Frameworks */,
+				4C8B630EBD52E37A241F4E7E /* GoogleSignIn in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -103,6 +110,9 @@
 				48AC3F831F29492CFF9DB75C /* countries.json */,
 				4F635A7A11E2BD74F8668424 /* Info.plist */,
 				350787FFB507AFF4EC1D0D07 /* Products.storekit */,
+				DC6F8B770B2CBD66BA38171C /* AuthManager.swift */,
+				0E013005225AB02B04051BC1 /* AccountViews.swift */,
+				1C508742F50073D60C25ED21 /* OneCountryLeft.entitlements */,
 			);
 			path = OneCountryLeft;
 			sourceTree = "<group>";
@@ -137,6 +147,7 @@
 				6C5D7A1A3892406CF1922C9D /* AppodealInMobiAdapter */,
 				0CCA1731605F5FEEB8BAA621 /* AppodealUnityAdapter */,
 				606265F8A021264925ADBCC8 /* AppodealAppLovinAdapter */,
+				33F520CBEF46D3745A25676D /* GoogleSignIn */,
 			);
 			productName = OneCountryLeft;
 			productReference = CBFEA38BAC4A1F7A99D4BE57 /* OneCountryLeft.app */;
@@ -172,6 +183,7 @@
 				B9F07649317029E997960940 /* XCRemoteSwiftPackageReference "Appodeal-Swift-Package-InMobi" */,
 				95AB1E87DB3425803A04FED5 /* XCRemoteSwiftPackageReference "Appodeal-Swift-Package-UnityAds" */,
 				79E8B677E9519C398B417828 /* XCRemoteSwiftPackageReference "Appodeal-Swift-Package-AppLovin" */,
+				D0BB1CB3E788CF308FFAB77D /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
 			productRefGroup = 9CF53723BD948400CA6F9018 /* Products */;
 			projectDirPath = "";
@@ -202,6 +214,8 @@
 				38E835BEFDAE4CEDC934E601 /* ShopViews.swift in Sources */,
 				C885AB533AC264E438C57E08 /* AdsManager.swift in Sources */,
 				2FF0A5246C34D8142D7B7C22 /* Monetization.swift in Sources */,
+				8169C06755BF2491169BFBEA /* AuthManager.swift in Sources */,
+				509814DE9A89B90A4C8DFB4F /* AccountViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -262,6 +276,14 @@
 				kind = branch;
 			};
 		};
+		D0BB1CB3E788CF308FFAB77D /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -289,6 +311,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B9F07649317029E997960940 /* XCRemoteSwiftPackageReference "Appodeal-Swift-Package-InMobi" */;
 			productName = AppodealInMobiAdapter;
+		};
+		33F520CBEF46D3745A25676D /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D0BB1CB3E788CF308FFAB77D /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
 		};
 /* End XCSwiftPackageProductDependency section */
 
@@ -349,6 +376,7 @@
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = OneCountryLeft/OneCountryLeft.entitlements;
 				INFOPLIST_FILE = OneCountryLeft/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -372,6 +400,7 @@
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = OneCountryLeft/OneCountryLeft.entitlements;
 				INFOPLIST_FILE = OneCountryLeft/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
