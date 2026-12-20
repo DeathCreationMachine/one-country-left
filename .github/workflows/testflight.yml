@@ -141,8 +141,10 @@ jobs:
           if echo -n "$ASC_KEY_P8" | base64 --decode -o ~/private_keys/AuthKey_$ASC_KEY_ID.p8 2>/dev/null && grep -q "BEGIN" ~/private_keys/AuthKey_$ASC_KEY_ID.p8; then echo "ASC key decoded from base64"; else printf '%s' "$ASC_KEY_P8" > ~/private_keys/AuthKey_$ASC_KEY_ID.p8; fi
           IPA=$(ls $RUNNER_TEMP/export/*.ipa | head -1)
           xcrun altool --upload-app --type ios --file "$IPA" \
-            --apiKey $ASC_KEY_ID --apiIssuer $ASC_ISSUER_ID
+            --apiKey $ASC_KEY_ID --apiIssuer $ASC_ISSUER_ID 2>&1 | tee $RUNNER_TEMP/altool.log
+          grep -q "UPLOAD SUCCEEDED" $RUNNER_TEMP/altool.log || { echo "::error::altool did not report UPLOAD SUCCEEDED"; exit 1; }
 
       - name: Clean up keychain
         if: always()
         run: security delete-keychain $RUNNER_TEMP/app-signing.keychain-db || true
+
