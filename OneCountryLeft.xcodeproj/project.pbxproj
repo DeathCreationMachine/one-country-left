@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A11CE0012C0FFEE123456789 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11CE0022C0FFEE123456789 /* Localization.swift */; };
+		B22DF0012C0FFEE123456789 /* GrowthViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B22DF0022C0FFEE123456789 /* GrowthViews.swift */; };
 		16E2E493DEF995DE765E944F /* OneCountryLeftApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 264D0A30F5EB76C159C8C2D6 /* OneCountryLeftApp.swift */; };
 		B64C017815BA17C6A69F319D /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0653C24243494DA68248D0C1 /* Theme.swift */; };
 		0979B0FBFA76A7BA7B1EA765 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EA4C1B9FB515B61DF27372E /* Models.swift */; };
@@ -36,6 +38,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A11CE0022C0FFEE123456789 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
+		B22DF0022C0FFEE123456789 /* GrowthViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthViews.swift; sourceTree = "<group>"; };
 		264D0A30F5EB76C159C8C2D6 /* OneCountryLeftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneCountryLeftApp.swift; sourceTree = "<group>"; };
 		0653C24243494DA68248D0C1 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		4EA4C1B9FB515B61DF27372E /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -91,6 +95,8 @@
 			isa = PBXGroup;
 			children = (
 				264D0A30F5EB76C159C8C2D6 /* OneCountryLeftApp.swift */,
+				A11CE0022C0FFEE123456789 /* Localization.swift */,
+				B22DF0022C0FFEE123456789 /* GrowthViews.swift */,
 				0653C24243494DA68248D0C1 /* Theme.swift */,
 				4EA4C1B9FB515B61DF27372E /* Models.swift */,
 				1601C3C258FFBA7FA8D1E62F /* CountryData.swift */,
@@ -174,6 +180,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				ar,
 				Base,
 			);
 			mainGroup = F50A2163C1BFA1A9C336384A;
@@ -200,6 +207,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				16E2E493DEF995DE765E944F /* OneCountryLeftApp.swift in Sources */,
+				A11CE0012C0FFEE123456789 /* Localization.swift in Sources */,
+				B22DF0012C0FFEE123456789 /* GrowthViews.swift in Sources */,
 				B64C017815BA17C6A69F319D /* Theme.swift in Sources */,
 				0979B0FBFA76A7BA7B1EA765 /* Models.swift in Sources */,
 				D0452D0D4949381AB0C5B80E /* CountryData.swift in Sources */,
@@ -381,7 +390,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				OTHER_LDFLAGS = "$(inherited) -ObjC";
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.abdulrahman.onecountryleft;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -405,7 +414,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				OTHER_LDFLAGS = "$(inherited) -ObjC";
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.abdulrahman.onecountryleft;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
