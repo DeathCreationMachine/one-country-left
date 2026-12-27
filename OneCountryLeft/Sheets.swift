@@ -4,34 +4,39 @@ enum PickerMode: Identifiable {
     case vote
     case guess
     case search
+    case home
 
     var id: String {
         switch self {
         case .vote: return "vote"
         case .guess: return "guess"
         case .search: return "search"
+        case .home: return "home"
         }
     }
 
     var title: String {
         switch self {
-        case .vote: return "Vote a country out"
-        case .guess: return "Who goes tonight?"
-        case .search: return "Find a country"
+        case .vote: return L10n.t("picker.voteTitle")
+        case .guess: return L10n.t("picker.guessTitle")
+        case .search: return L10n.t("picker.searchTitle")
+        case .home: return L10n.t("picker.homeTitle")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .vote: return "Secret until the 00:00 UTC reveal. One vote a day — change it any time before then."
-        case .guess: return "Call tonight's elimination to build your streak. Change it any time before the reveal."
-        case .search: return "Jump to any of the 196 countries on the map."
+        case .vote: return L10n.t("picker.voteSubtitle")
+        case .guess: return L10n.t("picker.guessSubtitle")
+        case .search: return L10n.t("picker.searchSubtitle")
+        case .home: return L10n.t("picker.homeSubtitle")
         }
     }
 }
 
 struct CountryPickerSheet: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var language: LanguageManager
     @Environment(\.dismiss) private var dismiss
     let theme: Theme
     let mode: PickerMode
@@ -43,12 +48,14 @@ struct CountryPickerSheet: View {
         let base: [Country]
         switch mode {
         case .vote, .guess: base = store.aliveCountries
-        case .search: base = store.countries
+        case .search, .home: base = store.countries
         }
         let trimmed = query.trimmingCharacters(in: .whitespaces).lowercased()
         if trimmed.isEmpty { return base }
         return base.filter {
-            $0.name.lowercased().contains(trimmed) || $0.id.lowercased() == trimmed
+            $0.name.lowercased().contains(trimmed)
+                || $0.localizedName.lowercased().contains(trimmed)
+                || $0.id.lowercased() == trimmed
         }
     }
 
@@ -62,7 +69,7 @@ struct CountryPickerSheet: View {
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
                             .foregroundColor(theme.muted)
-                        TextField("Search countries", text: $query)
+                        TextField(language.t("picker.searchPlaceholder"), text: $query)
                             .font(TypeStyle.body(15))
                             .foregroundColor(theme.text)
                             .autocorrectionDisabled(true)
@@ -84,7 +91,7 @@ struct CountryPickerSheet: View {
                             Divider().background(theme.border).padding(.leading, 58)
                         }
                         if results.isEmpty {
-                            Text("No country matches “\(query)”.")
+                            Text(language.t("picker.noMatch", query))
                                 .font(TypeStyle.body(14))
                                 .foregroundColor(theme.muted)
                                 .padding(.top, 32)
@@ -97,7 +104,7 @@ struct CountryPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button(language.t("common.close")) { dismiss() }
                         .foregroundColor(theme.orange)
                 }
             }
@@ -112,6 +119,7 @@ struct CountryPickerSheet: View {
         case .vote: isCurrent = store.myVoteID == country.id
         case .guess: isCurrent = store.myGuessID == country.id
         case .search: isCurrent = false
+        case .home: isCurrent = store.homeCountryID == country.id
         }
         return Button {
             onSelect(country)
@@ -124,18 +132,27 @@ struct CountryPickerSheet: View {
                     .opacity(isOut ? 0.5 : 1)
                     .frame(width: 34)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(country.name)
-                        .font(TypeStyle.body(15.5, weight: .semibold))
-                        .foregroundColor(isOut ? theme.muted : theme.text)
+                    HStack(spacing: 5) {
+                        Text(country.localizedName)
+                            .font(TypeStyle.body(15.5, weight: .semibold))
+                            .foregroundColor(isOut ? theme.muted : theme.text)
+                        if store.homeCountryID == country.id && mode != .home {
+                            Image(systemName: "shield.fill")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(theme.lime)
+                                .accessibilityLabel(language.t("defend.yours"))
+                        }
+                    }
                     if isOut, let day = store.eliminationDay(of: country) {
-                        Text("Out on day \(day)")
+                        Text(language.t("picker.outOnDay", "\(day)"))
                             .font(TypeStyle.heading(10.5))
                             .foregroundColor(theme.orange)
                     }
                 }
                 Spacer()
                 if isCurrent {
-                    Text(mode == .guess ? "Your guess" : "Your vote")
+                    Text(language.t(mode == .guess ? "picker.yourGuess"
+                                    : mode == .home ? "picker.yourHome" : "picker.yourVote"))
                         .font(TypeStyle.heading(11))
                         .foregroundColor(theme.limeText)
                         .padding(.horizontal, 8)
@@ -153,12 +170,13 @@ struct CountryPickerSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(isOut && mode != .search)
+        .disabled(isOut && mode != .search && mode != .home)
     }
 }
 
 struct RevealSheet: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var language: LanguageManager
     let theme: Theme
 
     var body: some View {
@@ -167,15 +185,15 @@ struct RevealSheet: View {
                 if let reveal = store.yesterdayReveal,
                    let out = store.country(reveal.eliminatedID) {
                     VStack(spacing: 6) {
-                        Text("Day \(reveal.day) reveal")
+                        Text(language.t("reveal.day", "\(reveal.day)"))
                             .font(TypeStyle.heading(14))
                             .foregroundColor(theme.orange)
                         Text(out.flag).font(.system(size: 76))
-                        Text("\(out.name) is out")
+                        Text(language.t("reveal.isOut", out.localizedName))
                             .font(TypeStyle.display(38))
                             .foregroundColor(theme.text)
                             .multilineTextAlignment(.center)
-                        Text("\(groupedNumber(reveal.totalVotes)) secret votes · \(reveal.guessCorrectPercent)% guessed right · \(store.countriesLeft) countries left")
+                        Text(language.t("reveal.stats", groupedNumber(reveal.totalVotes), "\(reveal.guessCorrectPercent)", "\(store.countriesLeft)"))
                             .font(TypeStyle.body(13))
                             .foregroundColor(theme.muted)
                             .multilineTextAlignment(.center)
@@ -185,7 +203,7 @@ struct RevealSheet: View {
                     if store.streak > 0 {
                         HStack(spacing: 6) {
                             Image(systemName: "flame.fill")
-                            Text("You called it — streak \(store.streak)")
+                            Text(language.t("reveal.calledStreak", "\(store.streak)"))
                                 .font(TypeStyle.body(14, weight: .heavy))
                         }
                         .foregroundColor(theme.orange)
@@ -196,7 +214,7 @@ struct RevealSheet: View {
                     }
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Top 5 voted out")
+                        Text(language.t("reveal.top5"))
                             .font(TypeStyle.heading(15))
                             .foregroundColor(theme.text)
                         VoteBars(theme: theme, reveal: reveal)
@@ -207,23 +225,16 @@ struct RevealSheet: View {
                     .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
                         .stroke(theme.border, lineWidth: 1))
 
-                    ShareLink(item: store.revealShareText) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "square.and.arrow.up")
-                            Text("Share the reveal")
-                                .font(TypeStyle.heading(16))
-                        }
-                        .foregroundColor(theme.limeText)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
-                        .background(theme.lime)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-                    }
+                    ShareCardButton(
+                        theme: theme,
+                        data: store.revealShareCard,
+                        text: store.revealShareText,
+                        prominent: true)
 
                     Button {
                         store.markRevealSeen()
                     } label: {
-                        Text("Make today's picks")
+                        Text(language.t("reveal.makePicks"))
                             .font(TypeStyle.heading(16))
                             .foregroundColor(theme.text)
                             .frame(maxWidth: .infinity)
@@ -233,22 +244,28 @@ struct RevealSheet: View {
                     }
                 } else if let reveal = store.yesterdayReveal {
                     VStack(spacing: 10) {
-                        Text("Day \(reveal.day) reveal")
+                        Text(language.t("reveal.day", "\(reveal.day)"))
                             .font(TypeStyle.heading(14))
                             .foregroundColor(theme.orange)
                         Image(systemName: "globe").font(.system(size: 56, weight: .light)).foregroundColor(theme.muted)
-                        Text("Nobody went out")
+                        Text(language.t("reveal.nobodyOut"))
                             .font(TypeStyle.display(34))
                             .foregroundColor(theme.text)
                             .multilineTextAlignment(.center)
-                        Text("No votes were cast, so every country survives. All \(store.countriesLeft) are still standing — make today count.")
+                        Text(language.t("reveal.nobodyBody", "\(store.countriesLeft)"))
                             .font(TypeStyle.body(14))
                             .foregroundColor(theme.muted)
                             .multilineTextAlignment(.center)
+                        ShareCardButton(
+                            theme: theme,
+                            data: store.revealShareCard,
+                            text: store.revealShareText,
+                            prominent: true)
+                        .padding(.top, 8)
                         Button {
                             store.markRevealSeen()
                         } label: {
-                            Text("Make today's picks")
+                            Text(language.t("reveal.makePicks"))
                                 .font(TypeStyle.heading(16))
                                 .foregroundColor(theme.limeText)
                                 .frame(maxWidth: .infinity)
@@ -260,11 +277,11 @@ struct RevealSheet: View {
                     }
                     .padding(.top, 24)
                 } else {
-                    Text("No reveal yet — the first country goes at 00:00 UTC.")
+                    Text(language.t("reveal.noneYet"))
                         .font(TypeStyle.body(15))
                         .foregroundColor(theme.muted)
                         .padding(.top, 40)
-                    Button("Close") { store.markRevealSeen() }
+                    Button(language.t("common.close")) { store.markRevealSeen() }
                         .foregroundColor(theme.orange)
                 }
             }

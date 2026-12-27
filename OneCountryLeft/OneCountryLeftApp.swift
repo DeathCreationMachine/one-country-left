@@ -9,11 +9,14 @@ struct OneCountryLeftApp: App {
     @StateObject private var monetization = MonetizationManager()
     @StateObject private var ads = AdsManager()
     @StateObject private var auth = AuthManager()
+    @StateObject private var language = LanguageManager()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             HomeView()
+                .environmentObject(language)
+                .environment(\.layoutDirection, language.lang.layoutDirection)
                 .environmentObject(store)
                 .environmentObject(monetization)
                 .environmentObject(ads)
@@ -28,8 +31,10 @@ struct OneCountryLeftApp: App {
                     if phase == .active {
                         NotificationManager.clearBadge()
                         ads.isPro = monetization.adsRemoved
-                        // ATT prompt, then Appodeal init (once).
-                        ads.start()
+                        // ATT prompt, then Appodeal init (once) — but
+                        // never over first-run onboarding; HomeView
+                        // starts ads the moment onboarding finishes.
+                        if store.hasOnboarded { ads.start() }
                     }
                 }
         }

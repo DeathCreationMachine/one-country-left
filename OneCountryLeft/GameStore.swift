@@ -35,6 +35,12 @@ final class GameStore: ObservableObject {
         didSet { defaults.set(notificationsOn, forKey: "ocl.notificationsOn") }
     }
     @Published var showReveal: Bool = false
+    /// The country the player is defending. Framing only: it never
+    /// changes votes, guesses, or scoring.
+    @Published private(set) var homeCountryID: String?
+    /// False only on a genuinely new install; existing players (any
+    /// stored pick or streak) are marked onboarded in init.
+    @Published private(set) var hasOnboarded: Bool = true
 
     private var tickCount: Int = 0
     private var counterRNG = SplitMix64(seed: 0xFEEDFACE)
@@ -45,6 +51,14 @@ final class GameStore: ObservableObject {
             isDark = defaults.bool(forKey: "ocl.isDark")
         }
         notificationsOn = defaults.bool(forKey: "ocl.notificationsOn")
+        homeCountryID = defaults.string(forKey: "ocl.homeCountryID")
+        let isExistingPlayer = defaults.integer(forKey: "ocl.voteDay") > 0
+            || defaults.integer(forKey: "ocl.guessDay") > 0
+            || defaults.integer(forKey: "ocl.totalGuesses") > 0
+        hasOnboarded = defaults.bool(forKey: "ocl.onboarded.v1") || isExistingPlayer
+        if isExistingPlayer {
+            defaults.set(true, forKey: "ocl.onboarded.v1")
+        }
         streak = defaults.integer(forKey: "ocl.streak")
         bestStreak = defaults.integer(forKey: "ocl.bestStreak")
         correctGuesses = defaults.integer(forKey: "ocl.correctGuesses")
@@ -56,7 +70,8 @@ final class GameStore: ObservableObject {
             hasCachedState = true
             applyRemote(cached, fromCache: true)
         }
-        if yesterdayReveal != nil && defaults.integer(forKey: "ocl.revealSeenDay") < today {
+        if hasOnboarded, yesterdayReveal != nil,
+           defaults.integer(forKey: "ocl.revealSeenDay") < today {
             showReveal = true
         }
         Task { await refreshRemote() }
@@ -209,6 +224,22 @@ final class GameStore: ObservableObject {
         }
     }
 
+    var homeCountry: Country? { country(homeCountryID) }
+
+    func setHomeCountry(_ country: Country) {
+        homeCountryID = country.id
+        defaults.set(country.id, forKey: "ocl.homeCountryID")
+    }
+
+    func completeOnboarding() {
+        hasOnboarded = true
+        defaults.set(true, forKey: "ocl.onboarded.v1")
+        // A new player has no yesterday to reveal; don't pop the sheet
+        // over their first home screen.
+        defaults.set(today, forKey: "ocl.revealSeenDay")
+        showReveal = false
+    }
+
     func markRevealSeen() {
         defaults.set(today, forKey: "ocl.revealSeenDay")
         showReveal = false
@@ -298,8 +329,8 @@ final class GameStore: ObservableObject {
         }
         source = fromCache ? .cached : .live
         evaluateStoredGuess()
-        if yesterdayReveal != nil
-            && defaults.integer(forKey: "ocl.revealSeenDay") < today {
+        if hasOnboarded, yesterdayReveal != nil,
+           defaults.integer(forKey: "ocl.revealSeenDay") < today {
             showReveal = true
         }
     }
@@ -362,20 +393,20 @@ final class GameStore: ObservableObject {
 
     var revealShareText: String {
         guard let reveal = yesterdayReveal else {
-            return "One Country Left — one country voted out every day. \(countriesLeft) still standing."
+            return L10n.t("share.noReveal", "\(countriesLeft)")
         }
         guard let out = country(reveal.eliminatedID) else {
-            return "Day \(reveal.day) reveal: nobody voted, nobody went out. All \(countriesLeft) countries still standing on One Country Left."
+            return L10n.t("share.nobody", "\(reveal.day)", "\(countriesLeft)")
         }
-        var text = "Day \(reveal.day) reveal: \(out.flag) \(out.name) is OUT of One Country Left. "
-        text += "\(countriesLeft) countries still standing. "
-        if streak > 0 { text += "My correct-guess streak: \(streak). " }
-        text += "Who goes tonight?"
+        var text = L10n.t("share.out", "\(reveal.day)", out.flag, out.localizedName)
+        text += L10n.t("share.standing", "\(countriesLeft)")
+        if streak > 0 { text += L10n.t("share.streak", "\(streak)") }
+        text += L10n.t("share.whoGoes")
         return text
     }
 
     var guessShareText: String {
         guard let guess = country(myGuessID) else { return revealShareText }
-        return "My Day \(today) guess on One Country Left: \(guess.flag) \(guess.name) goes tonight. Reveal at 00:00 UTC — \(countdownText) to go."
+        return L10n.t("share.guess", "\(today)", guess.flag, guess.localizedName, countdownText)
     }
 }

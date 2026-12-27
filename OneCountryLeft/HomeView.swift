@@ -6,6 +6,7 @@ struct HomeView: View {
     @EnvironmentObject private var monetization: MonetizationManager
     @EnvironmentObject private var ads: AdsManager
     @EnvironmentObject private var auth: AuthManager
+    @EnvironmentObject private var language: LanguageManager
     @State private var selected: Country?
     @State private var picker: PickerMode?
     @State private var showShop = false
@@ -25,6 +26,7 @@ struct HomeView: View {
                     loadFailureCard
                 }
                 statsRow
+                DefendBanner(theme: theme) { picker = .home }
                 guessCTA
                 mapCard
                 actionRow
@@ -35,29 +37,26 @@ struct HomeView: View {
                 if let reveal = store.yesterdayReveal {
                     SectionCard(
                         theme: theme,
-                        title: "Yesterday's reveal",
-                        subtitle: "Day \(reveal.day) · \(groupedNumber(reveal.totalVotes)) votes · \(reveal.guessCorrectPercent)% guessed right") {
+                        title: language.t("home.yesterdayReveal"),
+                        subtitle: language.t("home.revealSubtitle", "\(reveal.day)", groupedNumber(reveal.totalVotes), "\(reveal.guessCorrectPercent)")) {
                         if reveal.eliminatedID == nil {
-                            Text("Nobody voted, so nobody went out. All \(store.countriesLeft) countries are still standing — today counts double.")
+                            Text(language.t("home.nobodyVoted", "\(store.countriesLeft)"))
                                 .font(TypeStyle.body(14, weight: .semibold))
                                 .foregroundColor(theme.muted)
                         } else {
                             VoteBars(theme: theme, reveal: reveal)
                         }
-                        ShareLink(item: store.revealShareText) {
-                            HStack(spacing: 6) {
-                                Image(systemName: "square.and.arrow.up")
-                                Text("Share the reveal")
-                                    .font(TypeStyle.body(13.5, weight: .bold))
-                            }
-                            .foregroundColor(theme.orange)
-                        }
+                        ShareCardButton(
+                            theme: theme,
+                            data: store.revealShareCard,
+                            text: store.revealShareText)
                     }
                 }
-                LiveFeedPanel(theme: theme)
-                GraveyardPanel(theme: theme) { country in
+                LiveFeedPanel(theme: theme) { picker = .vote }
+                GraveyardPanel(theme: theme, onSelect: { country in
                     selected = country
-                }
+                }, onVote: { picker = .vote })
+                BlitzInfoCard(theme: theme)
                 footer
             }
             .padding(.horizontal, 16)
@@ -97,25 +96,48 @@ struct HomeView: View {
                     selected = country
                 case .search:
                     selected = country
+                case .home:
+                    store.setHomeCountry(country)
                 }
             }
             .environmentObject(store)
+            .environmentObject(language)
+            .environment(\.layoutDirection, language.lang.layoutDirection)
         }
         .sheet(isPresented: $store.showReveal, onDismiss: {
             ads.maybeShowInterstitialAfterReveal()
         }) {
             RevealSheet(theme: theme)
                 .environmentObject(store)
+                .environmentObject(language)
+                .environment(\.layoutDirection, language.lang.layoutDirection)
         }
         .sheet(isPresented: $showShop) {
             ShopSheet(theme: theme)
+                .environmentObject(language)
+                .environment(\.layoutDirection, language.lang.layoutDirection)
                 .environmentObject(store)
                 .environmentObject(monetization)
                 .environmentObject(ads)
         }
+        .fullScreenCover(isPresented: Binding(
+            get: { !store.hasOnboarded },
+            set: { _ in }
+        )) {
+            OnboardingView(theme: theme)
+                .environmentObject(store)
+                .environmentObject(language)
+                .environment(\.layoutDirection, language.lang.layoutDirection)
+        }
+        .onChange(of: store.hasOnboarded) { _, onboarded in
+            if onboarded { ads.start() }
+        }
         .sheet(isPresented: $showAccount) {
             AccountSheet(theme: theme)
+                .environmentObject(store)
                 .environmentObject(auth)
+                .environmentObject(language)
+                .environment(\.layoutDirection, language.lang.layoutDirection)
         }
     }
 
@@ -124,10 +146,10 @@ struct HomeView: View {
             Image(systemName: "exclamationmark.triangle")
                 .foregroundColor(theme.orange)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Country data could not be loaded")
+                Text(language.t("home.loadFailTitle"))
                     .font(TypeStyle.body(14, weight: .bold))
                     .foregroundColor(theme.text)
-                Text("The map data bundled with the app is missing or damaged. Reinstalling the app should fix it.")
+                Text(language.t("home.loadFailBody"))
                     .font(TypeStyle.body(12.5))
                     .foregroundColor(theme.muted)
             }
@@ -146,10 +168,10 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("ONE COUNTRY")
+                    Text(language.t("home.titleLine1"))
                         .font(TypeStyle.display(40))
                         .foregroundColor(theme.text)
-                    Text("LEFT")
+                    Text(language.t("home.titleLine2"))
                         .font(TypeStyle.display(40))
                         .foregroundColor(theme.lime)
                 }
@@ -157,7 +179,9 @@ struct HomeView: View {
                 VStack(alignment: .trailing, spacing: 8) {
                     HStack(spacing: 6) {
                         Circle().fill(theme.lime).frame(width: 8, height: 8)
-                        Text("\(groupedNumber(store.onlineCount)) online")
+                        Text(store.source == .live && store.onlineCount > 2
+                             ? language.t("home.online", groupedNumber(store.onlineCount))
+                             : language.t("home.seasonLive"))
                             .font(TypeStyle.body(12.5, weight: .bold))
                             .foregroundColor(theme.text)
                     }
@@ -173,7 +197,7 @@ struct HomeView: View {
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: "bag")
-                                Text(monetization.isPro ? "Pro" : "Shop")
+                                Text(language.t(monetization.isPro ? "common.pro" : "common.shop"))
                                     .font(TypeStyle.body(13, weight: .bold))
                                     .lineLimit(1)
                                     .fixedSize()
@@ -198,7 +222,7 @@ struct HomeView: View {
                             .clipShape(Circle())
                             .overlay(Circle().stroke(theme.border, lineWidth: 1))
                         }
-                        .accessibilityLabel(auth.isSignedIn ? "Account" : "Sign in")
+                        .accessibilityLabel(language.t(auth.isSignedIn ? "common.account" : "common.signIn"))
                         Button {
                             store.isDark.toggle()
                         } label: {
@@ -213,15 +237,15 @@ struct HomeView: View {
                     }
                 }
             }
-            Text("196 countries. Everyone votes one out every day. Last one standing wins.")
+            Text(language.t("home.tagline"))
                 .font(TypeStyle.body(14.5, weight: .medium))
                 .foregroundColor(theme.muted)
             if store.isOffline {
                 HStack(spacing: 6) {
                     Image(systemName: "wifi.slash").font(.system(size: 11, weight: .bold))
-                    Text(store.source == .cached
-                         ? "Offline — showing the last known world"
-                         : "Offline — preview world, votes not counted yet")
+                    Text(language.t(store.source == .cached
+                         ? "home.offlineCached"
+                         : "home.offlinePreview"))
                         .font(TypeStyle.body(12, weight: .bold))
                 }
                 .foregroundColor(theme.orange)
@@ -237,10 +261,10 @@ struct HomeView: View {
 
     private var statsRow: some View {
         HStack(spacing: 10) {
-            statCard(label: "Day", value: "\(store.today)", color: theme.text)
-            statCard(label: "Left", value: "\(store.countriesLeft)", color: theme.text)
-            statCard(label: "Votes today", value: groupedNumber(store.votesToday), color: theme.text)
-            statCard(label: "Reveal in", value: store.countdownText, color: theme.orange)
+            statCard(label: language.t("home.statDay"), value: "\(store.today)", color: theme.text)
+            statCard(label: language.t("home.statLeft"), value: "\(store.countriesLeft)", color: theme.text)
+            statCard(label: language.t("home.statVotesToday"), value: groupedNumber(store.votesToday), color: theme.text)
+            statCard(label: language.t("home.statRevealIn"), value: store.countdownText, color: theme.orange)
         }
     }
 
@@ -271,19 +295,19 @@ struct HomeView: View {
                 Image(systemName: "target").font(.system(size: 22, weight: .semibold))
                 VStack(alignment: .leading, spacing: 1) {
                     if let winner = store.winner {
-                        Text("\(winner.flag) \(winner.name) wins Season 1")
+                        Text(language.t("home.winner", winner.flag, winner.localizedName))
                             .font(TypeStyle.display(21))
                     } else if let guess = store.country(store.myGuessID) {
-                        Text("You called \(guess.flag) \(guess.name)")
+                        Text(language.t("home.youCalled", guess.flag, guess.localizedName))
                             .font(TypeStyle.display(21))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        Text("Tap to change tonight's guess · streak \(store.streak)")
+                        Text(language.t("home.tapChangeGuess", "\(store.streak)"))
                             .font(TypeStyle.body(12.5, weight: .semibold))
                     } else {
-                        Text("Guess who goes tonight")
+                        Text(language.t("home.guessTitle"))
                             .font(TypeStyle.display(21))
-                        Text("Call the elimination, build your streak")
+                        Text(language.t("home.guessSubtitle"))
                             .font(TypeStyle.body(12.5, weight: .semibold))
                     }
                 }
@@ -311,7 +335,7 @@ struct HomeView: View {
                 HStack {
                     HStack(spacing: 6) {
                         Circle().fill(theme.orange).frame(width: 7, height: 7)
-                        Text(store.source == .live ? "Live map · tap a country" : "Map · tap a country")
+                        Text(language.t(store.source == .live ? "home.mapLive" : "home.mapTap"))
                             .font(TypeStyle.heading(11))
                             .foregroundColor(theme.text)
                     }
@@ -345,20 +369,24 @@ struct HomeView: View {
                 .grayscale(isOut ? 1 : 0)
                 .opacity(isOut ? 0.55 : 1)
             VStack(alignment: .leading, spacing: 2) {
-                Text(country.name)
+                Text(country.localizedName)
                     .font(TypeStyle.heading(22))
                     .foregroundColor(theme.text)
                     .lineLimit(1)
-                if isOut, let day = store.eliminationDay(of: country) {
-                    Text("Voted out on day \(day)")
+                if store.homeCountryID == country.id && !isOut {
+                    Text(language.t("defend.yours"))
+                        .font(TypeStyle.body(12.5, weight: .bold))
+                        .foregroundColor(theme.lime)
+                } else if isOut, let day = store.eliminationDay(of: country) {
+                    Text(language.t("home.votedOutOnDay", "\(day)"))
                         .font(TypeStyle.body(12.5, weight: .semibold))
                         .foregroundColor(theme.orange)
                 } else if store.myVoteID == country.id {
-                    Text("Your vote today, secret until reveal")
+                    Text(language.t("home.yourVoteSecret"))
                         .font(TypeStyle.body(12.5, weight: .semibold))
                         .foregroundColor(theme.muted)
                 } else {
-                    Text("Still standing · \(store.countriesLeft) left")
+                    Text(language.t("home.stillStanding", "\(store.countriesLeft)"))
                         .font(TypeStyle.body(12.5, weight: .semibold))
                         .foregroundColor(theme.muted)
                 }
@@ -369,7 +397,7 @@ struct HomeView: View {
                     Button {
                         store.vote(for: country)
                     } label: {
-                        Text(store.myVoteID == country.id ? "Voted" : "Vote out")
+                        Text(language.t(store.myVoteID == country.id ? "home.voted" : "home.voteOut"))
                             .font(TypeStyle.heading(14))
                             .foregroundColor(.white)
                             .padding(.horizontal, 13)
@@ -380,7 +408,7 @@ struct HomeView: View {
                     Button {
                         store.guess(country)
                     } label: {
-                        Text(store.myGuessID == country.id ? "Guessed" : "Guess it")
+                        Text(language.t(store.myGuessID == country.id ? "home.guessed" : "home.guessIt"))
                             .font(TypeStyle.heading(14))
                             .foregroundColor(theme.limeText)
                             .padding(.horizontal, 13)
@@ -416,7 +444,7 @@ struct HomeView: View {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
-                    Text("Search 196 countries")
+                    Text(language.t("home.search196"))
                         .font(TypeStyle.body(14, weight: .bold))
                     Spacer()
                 }
@@ -436,7 +464,7 @@ struct HomeView: View {
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: store.notificationsOn ? "bell.fill" : "bell")
-                    Text(store.notificationsOn ? "Reveal alerts on" : "Reveal alerts")
+                    Text(language.t(store.notificationsOn ? "home.alertsOn" : "home.alerts"))
                         .font(TypeStyle.body(14, weight: .bold))
                 }
                 .foregroundColor(store.notificationsOn ? theme.limeText : theme.text)
@@ -452,10 +480,10 @@ struct HomeView: View {
 
     private var footer: some View {
         VStack(spacing: 4) {
-            Text("Season 1 · reveal every day at 00:00 UTC")
+            Text(language.t("home.footerSeason"))
                 .font(TypeStyle.heading(12))
                 .foregroundColor(theme.muted)
-            Text("Votes and guesses stay secret until the reveal. One country a day — until one country is left.")
+            Text(language.t("home.footerSecret"))
                 .font(TypeStyle.body(12))
                 .foregroundColor(theme.muted)
                 .multilineTextAlignment(.center)

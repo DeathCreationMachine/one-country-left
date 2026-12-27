@@ -39,6 +39,7 @@ struct SectionCard<Content: View>: View {
 
 struct VoteBars: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var language: LanguageManager
     let theme: Theme
     let reveal: RevealResult
 
@@ -55,12 +56,12 @@ struct VoteBars: View {
                         Text(country.flag).font(.system(size: 17))
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text(country.name)
+                                Text(country.localizedName)
                                     .font(TypeStyle.body(14, weight: index == 0 ? .heavy : .semibold))
                                     .foregroundColor(theme.text)
                                     .lineLimit(1)
                                 if index == 0 {
-                                    Text("Out")
+                                    Text(language.t("panels.out"))
                                         .font(TypeStyle.body(11, weight: .bold))
                                         .foregroundColor(theme.orange)
                                 }
@@ -93,41 +94,48 @@ struct VoteBars: View {
 
 struct YourPicksPanel: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var language: LanguageManager
     @EnvironmentObject private var monetization: MonetizationManager
     let theme: Theme
     let onPickVote: () -> Void
     let onPickGuess: () -> Void
 
     var body: some View {
-        SectionCard(theme: theme, title: "Your picks today",
-                    subtitle: "Secret until the 00:00 UTC reveal. Change them any time before then.") {
+        SectionCard(theme: theme, title: language.t("panels.picksTitle"),
+                    subtitle: language.t("panels.picksSubtitle")) {
             pickRow(
-                label: "Voting out",
+                label: language.t("panels.votingOut"),
                 country: store.country(store.myVoteID),
-                emptyText: "No vote yet — tap a country on the map",
+                emptyText: language.t("panels.noVote"),
                 accent: theme.orange,
                 action: onPickVote)
             Divider().background(theme.border)
             pickRow(
-                label: "Guessing goes tonight",
+                label: language.t("panels.guessing"),
                 country: store.country(store.myGuessID),
-                emptyText: "No guess yet — call tonight's elimination",
+                emptyText: language.t("panels.noGuess"),
                 accent: theme.lime,
                 action: onPickGuess)
             HStack(spacing: 8) {
-                statChip(icon: "flame", text: "Streak \(store.streak)")
-                statChip(icon: "trophy", text: "Best \(store.bestStreak)")
-                statChip(icon: "target", text: "\(store.correctGuesses)/\(store.totalGuesses) called")
+                statChip(icon: "flame", text: language.t("panels.streak", "\(store.streak)"))
+                statChip(icon: "trophy", text: language.t("panels.best", "\(store.bestStreak)"))
+                statChip(icon: "target", text: language.t("panels.called", "\(store.correctGuesses)", "\(store.totalGuesses)"))
                 let badge = monetization.effectiveBadge(
                     eliminatedCount: store.eliminatedIDs.count)
                 if badge.id != ProfileBadge.none.id {
-                    statChip(icon: badge.symbol, text: badge.name)
+                    statChip(icon: badge.symbol, text: badge.localizedName)
                 }
                 if monetization.freezeCount > 0 {
                     statChip(icon: "snowflake",
-                             text: "Freeze \(monetization.freezeCount)")
+                             text: language.t("panels.freeze", "\(monetization.freezeCount)"))
                 }
                 Spacer()
+            }
+            if store.myGuessID != nil {
+                ShareCardButton(
+                    theme: theme,
+                    data: store.guessShareCard,
+                    text: store.guessShareText)
             }
         }
     }
@@ -140,7 +148,7 @@ struct YourPicksPanel: View {
                     .font(TypeStyle.heading(12))
                     .foregroundColor(theme.muted)
                 if let country = country {
-                    Text("\(country.flag)  \(country.name)")
+                    Text("\(country.flag)  \(country.localizedName)")
                         .font(TypeStyle.heading(21))
                         .foregroundColor(theme.text)
                 } else {
@@ -151,7 +159,7 @@ struct YourPicksPanel: View {
             }
             Spacer()
             Button(action: action) {
-                Text(country == nil ? "Pick" : "Change")
+                Text(language.t(country == nil ? "panels.pick" : "panels.change"))
                     .font(TypeStyle.heading(14))
                     .foregroundColor(accent == theme.lime ? theme.limeText : .white)
                     .padding(.horizontal, 14)
@@ -177,23 +185,45 @@ struct YourPicksPanel: View {
 
 struct LiveFeedPanel: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var language: LanguageManager
     let theme: Theme
+    var onVote: (() -> Void)? = nil
 
     var body: some View {
-        SectionCard(theme: theme, title: "Live votes",
-                    subtitle: "Who they voted for stays secret until the reveal.") {
+        SectionCard(theme: theme, title: language.t("panels.feedTitle"),
+                    subtitle: language.t("panels.feedSubtitle")) {
             if store.feed.isEmpty {
-                Text("No votes yet today. Be the first.")
-                    .font(TypeStyle.body(13.5))
-                    .foregroundColor(theme.muted)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "hand.raised")
+                            .foregroundColor(theme.orange)
+                        Text(language.t("panels.feedEmptyTitle"))
+                            .font(TypeStyle.heading(15))
+                            .foregroundColor(theme.text)
+                    }
+                    Text(language.t("panels.feedEmptyBody"))
+                        .font(TypeStyle.body(13.5))
+                        .foregroundColor(theme.muted)
+                    if store.myVoteID == nil, let onVote {
+                        Button(action: onVote) {
+                            Text(language.t("panels.feedEmptyCTA"))
+                                .font(TypeStyle.heading(14))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(theme.orange)
+                                .clipShape(Capsule())
+                        }
+                    }
+                }
             }
             VStack(spacing: 0) {
                 ForEach(Array(store.feed.prefix(8).enumerated()), id: \.element.id) { index, item in
                     let from = store.country(item.fromCountryID)
                     HStack(spacing: 8) {
                         Circle().fill(theme.orange).frame(width: 6, height: 6)
-                        Text(from.map { "\($0.flag) Someone from \($0.name) voted" }
-                             ?? "Someone voted")
+                        Text(from.map { language.t("panels.someoneFrom", $0.flag, $0.localizedName) }
+                             ?? language.t("panels.someone"))
                             .font(TypeStyle.body(13.5))
                             .foregroundColor(theme.muted)
                             .lineLimit(1)
@@ -213,25 +243,48 @@ struct LiveFeedPanel: View {
 
     private func agoText(_ date: Date) -> String {
         let seconds = max(0, Int(store.now.timeIntervalSince(date)))
-        if seconds < 60 { return "\(seconds)s" }
-        return "\(seconds / 60)m"
+        if seconds < 60 { return language.t("panels.agoSeconds", "\(seconds)") }
+        return language.t("panels.agoMinutes", "\(seconds / 60)")
     }
 }
 
 struct GraveyardPanel: View {
     @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var language: LanguageManager
     let theme: Theme
     let onSelect: (Country) -> Void
+    var onVote: (() -> Void)? = nil
 
     var body: some View {
-        SectionCard(theme: theme, title: "The graveyard",
+        SectionCard(theme: theme, title: language.t("panels.graveyardTitle"),
                     subtitle: store.eliminatedIDs.isEmpty
-                        ? "Nobody is out yet. The first reveal lands at 00:00 UTC."
-                        : "\(store.eliminatedIDs.count) out · \(store.countriesLeft) still standing") {
+                        ? language.t("panels.graveyardEmptySub")
+                        : language.t("panels.graveyardSub", "\(store.eliminatedIDs.count)", "\(store.countriesLeft)")) {
             if store.eliminatedIDs.isEmpty {
-                Text("All 196 countries are still on the map.")
-                    .font(TypeStyle.body(14, weight: .semibold))
-                    .foregroundColor(theme.muted)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "globe")
+                            .foregroundColor(theme.lime)
+                        Text(language.t("panels.graveyardEmptyTitle"))
+                            .font(TypeStyle.heading(15))
+                            .foregroundColor(theme.text)
+                    }
+                    Text(language.t("panels.graveyardEmptyBody",
+                                    "\(store.countriesLeft)", store.countdownText))
+                        .font(TypeStyle.body(13.5))
+                        .foregroundColor(theme.muted)
+                    if store.myVoteID == nil, let onVote {
+                        Button(action: onVote) {
+                            Text(language.t("panels.graveyardCTA"))
+                                .font(TypeStyle.heading(14))
+                                .foregroundColor(theme.limeText)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(theme.lime)
+                                .clipShape(Capsule())
+                        }
+                    }
+                }
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 10)], spacing: 10) {
                     ForEach(store.graveyard.reversed()) { reveal in
@@ -242,11 +295,11 @@ struct GraveyardPanel: View {
                                         .font(.system(size: 26))
                                         .grayscale(1)
                                         .opacity(0.55)
-                                    Text(country.name)
+                                    Text(country.localizedName)
                                         .font(TypeStyle.body(12, weight: .bold))
                                         .foregroundColor(theme.text)
                                         .lineLimit(1)
-                                    Text("Day \(reveal.day) · out")
+                                    Text(language.t("panels.dayOut", "\(reveal.day)"))
                                         .font(TypeStyle.heading(10.5))
                                         .foregroundColor(theme.orange)
                                 }
