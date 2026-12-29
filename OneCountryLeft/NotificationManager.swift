@@ -25,11 +25,21 @@ enum NotificationManager {
         }
     }
 
+    /// If the daily alert is already scheduled, re-schedule it so its
+    /// text follows a language change. No-op when alerts are off.
+    static func refreshLanguage() {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { requests in
+            guard requests.contains(where: { $0.identifier == identifier }) else { return }
+            schedule(center: center)
+        }
+    }
+
     private static func schedule(center: UNUserNotificationCenter) {
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
         let content = UNMutableNotificationContent()
-        content.title = "Tonight's country is out"
-        content.body = "The daily reveal just landed. See who got voted out — and make today's picks."
+        content.title = L10n.t("notif.title")
+        content.body = L10n.t("notif.body")
         content.sound = .default
         var components = DateComponents()
         components.hour = 0

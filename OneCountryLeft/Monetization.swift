@@ -23,8 +23,8 @@ enum ProductID {
     /// Shown until App Store Connect products load (also the configured
     /// prices there). Real purchase buttons use the loaded product price.
     static let fallbackPrice: [String: String] = [
-        proMonthly: "$2.99/month",
-        proYearly: "$19.99/year",
+        proMonthly: "$2.99",
+        proYearly: "$19.99",
         seasonPass1: "$4.99",
         cosmeticsMaps: "$1.99",
         cosmeticsBadges: "$0.99",
@@ -105,24 +105,23 @@ final class MonetizationManager: ObservableObject {
             let loaded = try await Product.products(for: ProductID.all)
             products = Dictionary(uniqueKeysWithValues: loaded.map { ($0.id, $0) })
         } catch {
-            purchaseMessage = "Products could not be loaded. Check your connection and try again."
+            purchaseMessage = L10n.t("shop.msgProductsFailed")
         }
     }
 
     func priceText(for productID: String) -> String {
-        if let product = products[productID] {
-            switch productID {
-            case ProductID.proMonthly: return "\(product.displayPrice)/month"
-            case ProductID.proYearly: return "\(product.displayPrice)/year"
-            default: return product.displayPrice
-            }
+        let price = products[productID]?.displayPrice
+            ?? ProductID.fallbackPrice[productID] ?? ""
+        switch productID {
+        case ProductID.proMonthly: return L10n.t("shop.priceMonth", price)
+        case ProductID.proYearly: return L10n.t("shop.priceYear", price)
+        default: return price
         }
-        return ProductID.fallbackPrice[productID] ?? ""
     }
 
     func purchase(_ productID: String) async {
         guard let product = products[productID] else {
-            purchaseMessage = "This item is not available yet. Try again in a moment."
+            purchaseMessage = L10n.t("shop.msgNotAvailable")
             await loadProducts()
             return
         }
@@ -133,19 +132,19 @@ final class MonetizationManager: ObservableObject {
                 if case .verified(let transaction) = verification {
                     await transaction.finish()
                     await refreshEntitlements()
-                    purchaseMessage = "Done. Thanks for supporting the season."
+                    purchaseMessage = L10n.t("shop.msgDone")
                 } else {
-                    purchaseMessage = "Purchase could not be verified."
+                    purchaseMessage = L10n.t("shop.msgNotVerified")
                 }
             case .userCancelled:
                 break
             case .pending:
-                purchaseMessage = "Purchase is pending approval."
+                purchaseMessage = L10n.t("shop.msgPending")
             @unknown default:
                 break
             }
         } catch {
-            purchaseMessage = "Purchase failed. You have not been charged."
+            purchaseMessage = L10n.t("shop.msgFailed")
         }
     }
 
@@ -153,11 +152,11 @@ final class MonetizationManager: ObservableObject {
         do {
             try await AppStore.sync()
             await refreshEntitlements()
-            purchaseMessage = purchasedIDs.isEmpty
-                ? "No previous purchases found for this Apple Account."
-                : "Purchases restored."
+            purchaseMessage = L10n.t(purchasedIDs.isEmpty
+                ? "shop.msgNoneToRestore"
+                : "shop.msgRestored")
         } catch {
-            purchaseMessage = "Restore failed. Try again in a moment."
+            purchaseMessage = L10n.t("shop.msgRestoreFailed")
         }
     }
 

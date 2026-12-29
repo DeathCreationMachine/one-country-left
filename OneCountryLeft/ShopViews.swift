@@ -7,6 +7,7 @@ struct ShopSheet: View {
     @EnvironmentObject private var store: GameStore
     @EnvironmentObject private var monetization: MonetizationManager
     @EnvironmentObject private var ads: AdsManager
+    @EnvironmentObject private var language: LanguageManager
     @Environment(\.dismiss) private var dismiss
     let theme: Theme
 
@@ -20,7 +21,7 @@ struct ShopSheet: View {
                     cosmeticsCard
                     statsCard
                     restoreRow
-                    Text("Purchases are handled by Apple. Subscriptions renew automatically until cancelled in Settings. Nothing here changes voting: one vote and one guess per day for everyone.")
+                    Text(language.t("shop.footer"))
                         .font(TypeStyle.body(12))
                         .foregroundColor(theme.muted)
                         .multilineTextAlignment(.center)
@@ -28,19 +29,19 @@ struct ShopSheet: View {
                 .padding(16)
             }
             .background(theme.bg)
-            .navigationTitle("Shop")
+            .navigationTitle(language.t("common.shop"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button(language.t("common.close")) { dismiss() }
                         .foregroundColor(theme.orange)
                 }
             }
-            .alert("Shop", isPresented: Binding(
+            .alert(language.t("common.shop"), isPresented: Binding(
                 get: { monetization.purchaseMessage != nil },
                 set: { if !$0 { monetization.purchaseMessage = nil } }
             )) {
-                Button("OK", role: .cancel) { monetization.purchaseMessage = nil }
+                Button(language.t("common.ok"), role: .cancel) { monetization.purchaseMessage = nil }
             } message: {
                 Text(monetization.purchaseMessage ?? "")
             }
@@ -51,13 +52,13 @@ struct ShopSheet: View {
     // MARK: - Pro
 
     private var proCard: some View {
-        SectionCard(theme: theme, title: "Pro",
-                    subtitle: "No banner or interstitial ads, full reveal history with vote breakdowns, one streak freeze each month, and the Midnight Gold map.") {
+        SectionCard(theme: theme, title: language.t("common.pro"),
+                    subtitle: language.t("shop.proSubtitle")) {
             if monetization.isPro {
-                ownedRow("Pro is active")
+                ownedRow(language.t("shop.proActive"))
             } else {
-                buyRow(productID: ProductID.proMonthly, title: "Monthly")
-                buyRow(productID: ProductID.proYearly, title: "Yearly")
+                buyRow(productID: ProductID.proMonthly, title: language.t("shop.monthly"))
+                buyRow(productID: ProductID.proYearly, title: language.t("shop.yearly"))
             }
             freezeRow
         }
@@ -68,15 +69,15 @@ struct ShopSheet: View {
             Image(systemName: "snowflake")
                 .foregroundColor(theme.muted)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Streak freezes: \(monetization.freezeCount)")
+                Text(language.t("shop.freezeTitle", "\(monetization.freezeCount)"))
                     .font(TypeStyle.body(14, weight: .semibold))
                     .foregroundColor(theme.text)
-                Text("A freeze saves your streak once when a guess misses. It never adds a vote or a guess.")
+                Text(language.t("shop.freezeBody"))
                     .font(TypeStyle.body(12))
                     .foregroundColor(theme.muted)
             }
             Spacer()
-            Button("Watch ad") {
+            Button(language.t("shop.watchAd")) {
                 ads.showRewarded { monetization.grantFreeze() }
             }
             .font(TypeStyle.body(13, weight: .bold))
@@ -89,12 +90,12 @@ struct ShopSheet: View {
     // MARK: - Remove Ads
 
     private var removeAdsCard: some View {
-        SectionCard(theme: theme, title: "Remove Ads",
-                    subtitle: "One payment, no banner or interstitial ads forever. Rewarded ads stay optional.") {
+        SectionCard(theme: theme, title: language.t("shop.removeAds"),
+                    subtitle: language.t("shop.removeAdsSubtitle")) {
             if monetization.adsRemoved {
-                ownedRow("Ads removed")
+                ownedRow(language.t("shop.adsRemoved"))
             } else {
-                buyRow(productID: ProductID.removeAds, title: "Remove Ads")
+                buyRow(productID: ProductID.removeAds, title: language.t("shop.removeAds"))
             }
         }
     }
@@ -103,19 +104,19 @@ struct ShopSheet: View {
 
     private var seasonPassCard: some View {
         let eliminated = store.eliminatedIDs.count
-        return SectionCard(theme: theme, title: "Season 1 Pass",
-                           subtitle: "Rewards as countries fall. Cosmetic only.") {
+        return SectionCard(theme: theme, title: language.t("common.seasonPass"),
+                           subtitle: language.t("shop.seasonSubtitle")) {
             ForEach(Self.milestones, id: \.count) { milestone in
                 HStack(spacing: 10) {
                     Image(systemName: eliminated >= milestone.count
                           ? "checkmark.circle.fill" : "circle")
                         .foregroundColor(eliminated >= milestone.count
                                          ? theme.lime : theme.muted)
-                    Text("\(milestone.count) out")
+                    Text(language.t("shop.milestoneOut", "\(milestone.count)"))
                         .font(TypeStyle.mono(12))
                         .foregroundColor(theme.muted)
                         .frame(width: 56, alignment: .leading)
-                    Text(milestone.reward)
+                    Text(language.t(milestone.reward))
                         .font(TypeStyle.body(14, weight: .semibold))
                         .foregroundColor(theme.text)
                     Spacer()
@@ -126,54 +127,54 @@ struct ShopSheet: View {
                     }
                 }
             }
-            Text("\(eliminated) countries out so far this season.")
+            Text(language.t("shop.outSoFar", "\(eliminated)"))
                 .font(TypeStyle.body(12))
                 .foregroundColor(theme.muted)
             if monetization.hasSeasonPass {
-                ownedRow("Season 1 Pass owned")
+                ownedRow(language.t("shop.seasonOwned"))
             } else {
-                buyRow(productID: ProductID.seasonPass1, title: "Season 1 Pass")
+                buyRow(productID: ProductID.seasonPass1, title: language.t("common.seasonPass"))
             }
         }
     }
 
     private struct Milestone { let count: Int; let reward: String }
     private static let milestones: [Milestone] = [
-        Milestone(count: 1, reward: "Season 1 title"),
+        Milestone(count: 1, reward: "reward.seasonTitle"),
         Milestone(count: MonetizationManager.seasonBadgeMilestone,
-                  reward: "Season 1 profile badge"),
-        Milestone(count: 25, reward: "Season 1 share card frame"),
+                  reward: "reward.seasonBadge"),
+        Milestone(count: 25, reward: "reward.shareFrame"),
         Milestone(count: MonetizationManager.seasonSkinMilestone,
-                  reward: "Ember map skin"),
-        Milestone(count: 100, reward: "Halfway title"),
-        Milestone(count: 150, reward: "Final stretch title"),
-        Milestone(count: 194, reward: "Last country title")
+                  reward: "reward.emberSkin"),
+        Milestone(count: 100, reward: "reward.halfway"),
+        Milestone(count: 150, reward: "reward.finalStretch"),
+        Milestone(count: 194, reward: "reward.lastCountry")
     ]
 
     // MARK: - Cosmetics
 
     private var cosmeticsCard: some View {
         let eliminated = store.eliminatedIDs.count
-        return SectionCard(theme: theme, title: "Cosmetics",
-                           subtitle: "Map skins and profile badges. Looks only.") {
-            Text("Map skin")
+        return SectionCard(theme: theme, title: language.t("shop.cosmetics"),
+                           subtitle: language.t("shop.cosmeticsSubtitle")) {
+            Text(language.t("shop.mapSkin"))
                 .font(TypeStyle.body(13, weight: .bold))
                 .foregroundColor(theme.muted)
             ForEach(MapSkin.all) { skin in
                 skinRow(skin, eliminated: eliminated)
             }
             if !monetization.hasMapsPack && !monetization.isPro {
-                buyRow(productID: ProductID.cosmeticsMaps, title: "Map skins pack")
+                buyRow(productID: ProductID.cosmeticsMaps, title: language.t("common.mapSkinsPack"))
             }
             Divider().background(theme.border)
-            Text("Profile badge")
+            Text(language.t("shop.profileBadge"))
                 .font(TypeStyle.body(13, weight: .bold))
                 .foregroundColor(theme.muted)
             ForEach(ProfileBadge.all) { badge in
                 badgeRow(badge, eliminated: eliminated)
             }
             if !monetization.hasBadgesPack && !monetization.isPro {
-                buyRow(productID: ProductID.cosmeticsBadges, title: "Badges pack")
+                buyRow(productID: ProductID.cosmeticsBadges, title: language.t("common.badgesPack"))
             }
         }
     }
@@ -190,27 +191,27 @@ struct ShopSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .stroke(theme.border, lineWidth: 1))
             VStack(alignment: .leading, spacing: 1) {
-                Text(skin.name)
+                Text(skin.localizedName)
                     .font(TypeStyle.body(14, weight: .semibold))
                     .foregroundColor(theme.text)
-                Text(unlocked ? "Unlocked" : skin.unlock.label)
+                Text(unlocked ? language.t("shop.unlocked") : skin.unlock.label)
                     .font(TypeStyle.body(12))
                     .foregroundColor(theme.muted)
             }
             Spacer()
             if selected {
-                Text("In use")
+                Text(language.t("shop.inUse"))
                     .font(TypeStyle.body(13, weight: .bold))
                     .foregroundColor(theme.lime)
             } else if unlocked {
-                Button("Use") {
+                Button(language.t("shop.use")) {
                     monetization.previewSkinID = nil
                     monetization.selectedSkinID = skin.id
                 }
                 .font(TypeStyle.body(13, weight: .bold))
                 .foregroundColor(theme.orange)
             } else {
-                Button("Preview") {
+                Button(language.t("shop.preview")) {
                     ads.showRewarded { monetization.previewSkinID = skin.id }
                 }
                 .font(TypeStyle.body(13, weight: .bold))
@@ -229,20 +230,20 @@ struct ShopSheet: View {
                 .frame(width: 36)
                 .foregroundColor(theme.muted)
             VStack(alignment: .leading, spacing: 1) {
-                Text(badge.name)
+                Text(badge.localizedName)
                     .font(TypeStyle.body(14, weight: .semibold))
                     .foregroundColor(theme.text)
-                Text(unlocked ? "Unlocked" : badge.unlock.label)
+                Text(unlocked ? language.t("shop.unlocked") : badge.unlock.label)
                     .font(TypeStyle.body(12))
                     .foregroundColor(theme.muted)
             }
             Spacer()
             if selected {
-                Text("In use")
+                Text(language.t("shop.inUse"))
                     .font(TypeStyle.body(13, weight: .bold))
                     .foregroundColor(theme.lime)
             } else if unlocked {
-                Button("Use") { monetization.selectedBadgeID = badge.id }
+                Button(language.t("shop.use")) { monetization.selectedBadgeID = badge.id }
                     .font(TypeStyle.body(13, weight: .bold))
                     .foregroundColor(theme.orange)
             } else {
@@ -256,20 +257,20 @@ struct ShopSheet: View {
     // MARK: - Stats / history (Pro)
 
     private var statsCard: some View {
-        SectionCard(theme: theme, title: "Your record",
-                    subtitle: monetization.isPro
-                        ? "Every reveal this season, with the vote breakdown."
-                        : "Full reveal history and vote breakdowns are part of Pro.") {
+        SectionCard(theme: theme, title: language.t("shop.recordTitle"),
+                    subtitle: language.t(monetization.isPro
+                        ? "shop.recordSubPro"
+                        : "shop.recordSubFree")) {
             HStack(spacing: 10) {
-                recordStat(label: "Streak", value: "\(store.streak)")
-                recordStat(label: "Best", value: "\(store.bestStreak)")
-                recordStat(label: "Called",
+                recordStat(label: language.t("shop.recordStreak"), value: "\(store.streak)")
+                recordStat(label: language.t("shop.recordBest"), value: "\(store.bestStreak)")
+                recordStat(label: language.t("shop.recordCalled"),
                            value: "\(store.correctGuesses)/\(store.totalGuesses)")
-                recordStat(label: "Accuracy", value: accuracyText)
+                recordStat(label: language.t("shop.recordAccuracy"), value: accuracyText)
             }
             if monetization.isPro {
                 if store.graveyard.isEmpty {
-                    Text("No reveals yet this season.")
+                    Text(language.t("shop.noReveals"))
                         .font(TypeStyle.body(13))
                         .foregroundColor(theme.muted)
                 }
@@ -285,7 +286,7 @@ struct ShopSheet: View {
                     .padding(.vertical, 4)
                 }
             } else {
-                Text("Pro shows each day's top five, vote shares, and how many players guessed right.")
+                Text(language.t("shop.proBody"))
                     .font(TypeStyle.body(13))
                     .foregroundColor(theme.muted)
             }
@@ -299,9 +300,9 @@ struct ShopSheet: View {
 
     private func revealTitle(_ reveal: RevealResult) -> String {
         if let out = store.country(reveal.eliminatedID) {
-            return "Day \(reveal.day) · \(out.name) out · \(groupedNumber(reveal.totalVotes)) votes"
+            return language.t("shop.revealTitle", "\(reveal.day)", out.localizedName, groupedNumber(reveal.totalVotes))
         }
-        return "Day \(reveal.day) · nobody out"
+        return language.t("shop.revealNobody", "\(reveal.day)")
     }
 
     private func recordStat(label: String, value: String) -> some View {
@@ -353,7 +354,7 @@ struct ShopSheet: View {
     }
 
     private var restoreRow: some View {
-        Button("Restore purchases") {
+        Button(language.t("shop.restore")) {
             Task { await monetization.restore() }
         }
         .font(TypeStyle.body(14, weight: .semibold))

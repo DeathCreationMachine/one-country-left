@@ -37,7 +37,7 @@ struct AccountUser: Codable, Equatable {
     var label: String {
         if let displayName, !displayName.isEmpty { return displayName }
         if let email, !email.isEmpty { return email }
-        return "Signed in"
+        return L10n.t("account.signedIn")
     }
 }
 
@@ -62,24 +62,24 @@ enum AuthError: LocalizedError {
         case .server(let code):
             switch code {
             case "invalid_credentials":
-                return "Email or password is incorrect."
+                return L10n.t("auth.invalidCredentials")
             case "email_already_registered":
-                return "That email already has an account. Sign in instead."
+                return L10n.t("auth.emailRegistered")
             case "invalid_email_or_password":
-                return "Enter a valid email and a password of at least 8 characters."
+                return L10n.t("auth.invalidEmailPassword")
             case "rate_limited":
-                return "Too many attempts. Wait a minute and try again."
+                return L10n.t("auth.rateLimited")
             case "google_not_configured":
-                return "Google sign-in is not set up yet."
+                return L10n.t("auth.googleNotSetup")
             case "unauthorized":
-                return "Your session expired. Sign in again."
+                return L10n.t("auth.sessionExpired")
             default:
-                return "Sign-in failed. Try again in a moment."
+                return L10n.t("auth.failed")
             }
         case .network:
-            return "Could not reach the server. Check your connection."
+            return L10n.t("auth.network")
         case .googleNotConfigured:
-            return "Google sign-in is not set up yet."
+            return L10n.t("auth.googleNotSetup")
         case .cancelled:
             return nil
         }
@@ -161,14 +161,14 @@ final class AuthManager: ObservableObject {
                authError.code == .canceled {
                 return
             }
-            message = "Apple sign-in failed. Try again."
+            message = L10n.t("auth.appleFailed")
         case .success(let authorization):
             guard let credential =
                     authorization.credential as? ASAuthorizationAppleIDCredential,
                   let tokenData = credential.identityToken,
                   let identityToken = String(data: tokenData, encoding: .utf8)
             else {
-                message = "Apple sign-in failed. Try again."
+                message = L10n.t("auth.appleFailed")
                 return
             }
             var displayName: String?
@@ -195,7 +195,7 @@ final class AuthManager: ObservableObject {
         }
         #if canImport(GoogleSignIn) && canImport(UIKit)
         guard let root = Self.rootViewController() else {
-            message = "Google sign-in failed. Try again."
+            message = L10n.t("auth.googleFailed")
             return
         }
         isWorking = true
@@ -208,12 +208,12 @@ final class AuthManager: ObservableObject {
                 if let error {
                     let nsError = error as NSError
                     if nsError.code != GIDSignInError.canceled.rawValue {
-                        self.message = "Google sign-in failed. Try again."
+                        self.message = L10n.t("auth.googleFailed")
                     }
                     return
                 }
                 guard let idToken = result?.user.idToken?.tokenString else {
-                    self.message = "Google sign-in failed. Try again."
+                    self.message = L10n.t("auth.googleFailed")
                     return
                 }
                 var body: [String: Any] = [

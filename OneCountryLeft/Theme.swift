@@ -14,11 +14,11 @@ enum CosmeticUnlock {
 
     var label: String {
         switch self {
-        case .free: return "Included"
-        case .mapsPack: return "Map skins pack"
-        case .badgesPack: return "Badges pack"
-        case .pro: return "Pro"
-        case .seasonPass: return "Season 1 Pass"
+        case .free: return L10n.t("unlock.included")
+        case .mapsPack: return L10n.t("common.mapSkinsPack")
+        case .badgesPack: return L10n.t("common.badgesPack")
+        case .pro: return L10n.t("common.pro")
+        case .seasonPass: return L10n.t("common.seasonPass")
         }
     }
 }
@@ -65,6 +65,12 @@ struct MapSkin: Identifiable, Hashable {
     static func byID(_ id: String) -> MapSkin? {
         all.first { $0.id == id }
     }
+
+    var localizedName: String {
+        let key = "skin.\(id)"
+        let value = L10n.t(key)
+        return value == key ? name : value
+    }
 }
 
 /// Profile badges shown next to your picks. Cosmetic only.
@@ -93,6 +99,12 @@ struct ProfileBadge: Identifiable, Hashable {
 
     static func byID(_ id: String) -> ProfileBadge? {
         all.first { $0.id == id }
+    }
+
+    var localizedName: String {
+        let key = "badge.\(id)"
+        let value = L10n.t(key)
+        return value == key ? name : value
     }
 }
 
