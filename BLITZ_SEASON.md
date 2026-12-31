@@ -1,6 +1,6 @@
 # Blitz season — design note (next season only)
 
-Status: **planned, not live.** Nothing in this document changes the current
+Status: **planned, not live.** Client preview shipped in 1.3: BlitzInfoCard shows the stage schedule + fairness rules as planned-only copy; no client rule change, server config still required before any Blitz season. Nothing in this document changes the current
 backend season. Season 1 keeps running exactly as-is — one country out per
 day, no wipe, no rule change mid-season. The 1.2 client only shows an
 honest info card ("Next season: Blitz — planned, not live yet").
