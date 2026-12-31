@@ -27,6 +27,7 @@ struct HomeView: View {
                 }
                 statsRow
                 DefendBanner(theme: theme) { picker = .home }
+                RevealPromptCard(theme: theme)
                 guessCTA
                 mapCard
                 actionRow

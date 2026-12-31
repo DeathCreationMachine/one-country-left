@@ -15,6 +15,7 @@ struct ShopSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    fairnessBanner
                     proCard
                     removeAdsCard
                     seasonPassCard
@@ -49,16 +50,47 @@ struct ShopSheet: View {
         .presentationDetents([.large])
     }
 
+    private var fairnessBanner: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "scale.3d").foregroundColor(theme.lime)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(language.t("shop.fairTitle"))
+                    .font(TypeStyle.heading(16)).foregroundColor(theme.text)
+                Text(language.t("shop.fairBody"))
+                    .font(TypeStyle.body(12.5)).foregroundColor(theme.muted)
+            }
+            Spacer()
+        }
+        .padding(16)
+        .background(theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+            .stroke(theme.lime.opacity(0.5), lineWidth: 1))
+    }
+
     // MARK: - Pro
 
     private var proCard: some View {
         SectionCard(theme: theme, title: language.t("common.pro"),
                     subtitle: language.t("shop.proSubtitle")) {
+            ForEach(["shop.proBenefit1", "shop.proBenefit2", "shop.proBenefit3"], id: \.self) { key in
+                HStack(spacing: 9) {
+                    Image(systemName: "checkmark.circle.fill").foregroundColor(theme.lime)
+                    Text(language.t(key))
+                        .font(TypeStyle.body(13.5, weight: .semibold))
+                        .foregroundColor(theme.text)
+                    Spacer()
+                }
+            }
             if monetization.isPro {
                 ownedRow(language.t("shop.proActive"))
             } else {
                 buyRow(productID: ProductID.proMonthly, title: language.t("shop.monthly"))
                 buyRow(productID: ProductID.proYearly, title: language.t("shop.yearly"))
+                Text(language.t("shop.bestValue"))
+                    .font(TypeStyle.body(12.5, weight: .bold))
+                    .foregroundColor(theme.lime)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
             freezeRow
         }

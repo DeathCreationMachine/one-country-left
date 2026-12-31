@@ -347,6 +347,18 @@ struct BlitzInfoCard: View {
                     Text(language.t("blitz.body"))
                         .font(TypeStyle.body(13.5))
                         .foregroundColor(theme.muted)
+                    ForEach(["blitz.stage1", "blitz.stage2", "blitz.stage3"], id: \.self) { key in
+                        HStack(spacing: 7) {
+                            Image(systemName: "bolt.fill").font(.system(size: 10))
+                                .foregroundColor(theme.orange)
+                            Text(language.t(key))
+                                .font(TypeStyle.body(12.5, weight: .semibold))
+                                .foregroundColor(theme.text)
+                        }
+                    }
+                    Text(language.t("blitz.fair"))
+                        .font(TypeStyle.body(12))
+                        .foregroundColor(theme.muted)
                     Text(language.t("blitz.note"))
                         .font(TypeStyle.body(12.5, weight: .semibold))
                         .foregroundColor(theme.text)
@@ -622,5 +634,70 @@ struct OnboardingView: View {
 
     private func finish() {
         store.completeOnboarding()
+    }
+}
+
+// MARK: - Reveal share / notification prompt
+/// Shown once per reveal day on Home: share the result card while it is
+/// fresh, and opt into reveal alerts in context. Dismissal is per-day
+/// and local; it never blocks play and invents no activity.
+struct RevealPromptCard: View {
+    @EnvironmentObject private var store: GameStore
+    @EnvironmentObject private var language: LanguageManager
+    let theme: Theme
+    @AppStorage("ocl.revealPromptDismissedDay") private var dismissedDay = -1
+
+    var body: some View {
+        if let reveal = store.yesterdayReveal, dismissedDay != reveal.day {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 10) {
+                    Image(systemName: "megaphone.fill")
+                        .foregroundColor(theme.orange)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(language.t("revealPrompt.title"))
+                            .font(TypeStyle.heading(17)).foregroundColor(theme.text)
+                        Text(language.t("revealPrompt.body"))
+                            .font(TypeStyle.body(12.5)).foregroundColor(theme.muted)
+                    }
+                    Spacer()
+                    Button { dismissedDay = reveal.day } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 11, weight: .heavy))
+                            .foregroundColor(theme.muted).padding(7)
+                            .background(theme.surface2).clipShape(Circle())
+                    }
+                    .accessibilityLabel(language.t("revealPrompt.dismiss"))
+                }
+                ShareCardButton(theme: theme, data: store.revealShareCard,
+                                text: store.revealShareText, prominent: true)
+                if !store.notificationsOn {
+                    Button {
+                        NotificationManager.setEnabled(true) { granted in
+                            store.notificationsOn = granted
+                            if granted { dismissedDay = reveal.day }
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "bell.fill")
+                            Text(language.t("revealPrompt.alerts"))
+                                .font(TypeStyle.heading(15))
+                        }
+                        .foregroundColor(theme.text)
+                        .frame(maxWidth: .infinity).padding(.vertical, 13)
+                        .background(theme.surface2)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                            .stroke(theme.border, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                .stroke(theme.orange.opacity(0.55), lineWidth: 1))
+        }
     }
 }
