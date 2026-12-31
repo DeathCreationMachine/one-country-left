@@ -1,4 +1,4 @@
-# One Country Left — App Store listing (version 1.2)
+# One Country Left — App Store listing (version 1.3)
 
 Canonical listing copy. `../STORE_LISTING.md` is the short summary of this
 file. Character counts are checked against App Store limits.
@@ -50,8 +50,8 @@ Support: https://deathcreationmachine.github.io/one-country-left/
 ## Keywords (95/100 chars)
 vote out,last country,world map game,geography game,guess country,daily game,elimination,streak
 
-## What's New in 1.2
-Defend your country: pick your country and see every day whether it survived. Share the reveal as a picture card. Faster first day — vote and guess in under 30 seconds. Arabic throughout, following your iPhone language.
+## What's New in 1.3
+The reveal now comes to you: share the result card the moment it lands and get alerted before the next one. See the planned Blitz next season — a shorter season where more countries fall at each reveal (Season 1 is untouched). Clearer Pro: exactly what you get, and what money never buys — votes and guesses stay one a day for everyone.
 
 ## Arabic localization (ar)
 
@@ -91,8 +91,8 @@ Defend your country: pick your country and see every day whether it survived. Sh
 ### Keywords (85/100 chars)
 تصويت,إخراج دولة,خريطة العالم,لعبة جغرافيا,تخمين دولة,لعبة يومية,آخر دولة,سلسلة تخمين
 
-### What's New in 1.2 (Arabic)
-دافع عن بلدك: اختر بلدك واعرف كل يوم هل نجا أم لا. شارك النتيجة كبطاقة صورة. يوم أول أسرع — صوّت وخمّن في أقل من 30 ثانية. العربية في كل التطبيق، تتبع لغة الآيفون.
+### What's New in 1.3 (Arabic)
+النتيجة تصلك الآن: شارك بطاقة النتيجة فور ظهورها وفعّل التنبيه قبل النتيجة القادمة. شاهد موسم Blitz المخطط له — موسم أقصر تسقط فيه دول أكثر عند كل نتيجة (الموسم 1 لا يتأثر). Pro أوضح: ما تحصل عليه بالضبط، وما لا يشتريه المال أبداً — الصوت والتخمين يبقيان واحداً في اليوم للجميع.
 
 ## Category
 Primary: Games
@@ -139,3 +139,9 @@ Not collected: precise location, contacts, photos, health, financial info (payme
 - screenshot-1-home.png … screenshot-5-accounts.png (1290×2796)
 - iap-review-shop.png (1290×2796) — use as the review screenshot for each in-app purchase
 - App icon: ../OneCountryLeft/Assets.xcassets/AppIcon.appiconset/icon-1024.png (1024×1024)
+
+## ASO / profit notes (1.3)
+- Screenshot order: 1 defend/share card, 2 secret vote map, 3 reveal top votes, 4 guess streak, 5 shop fairness. First screenshot must read at thumbnail size: flag + SURVIVED/OUT + countries left.
+- Keywords target intent: vote out / world map game / guess country / daily game. Do not add crypto, betting or prize terms — fairness and 4+ positioning.
+- Monetization honesty: Pro $2.99/mo · $19.99/yr (yearly = save 44% vs monthly), Remove Ads $2.99, Season Pass $4.99, skins $1.99, badges $0.99. Ads interstitial only after reveal; rewarded only opt-in freeze/skin preview.
+- Growth loop: reveal prompt card (share + alerts) once per reveal day; share card carries app name + Who goes tonight?; Arabic share text for WhatsApp/X.
