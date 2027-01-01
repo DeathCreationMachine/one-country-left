@@ -31,6 +31,10 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+      - name: Apply changed packages
+        run: |
+          for z in *-changed.zip; do [ -f "$z" ] || continue; echo "== $z"; unzip -l "$z"; rm -rf /tmp/pkg; mkdir -p /tmp/pkg; unzip -o -q "$z" -d /tmp/pkg; rm -rf /tmp/pkg/__MACOSX; if [ -d /tmp/pkg/one-country-left ]; then cp -R /tmp/pkg/one-country-left/. .; else cp -R /tmp/pkg/. .; fi; echo "APPLIED $z"; done
+          git status --porcelain | head -100
 
       - name: Select latest Xcode
         run: |
